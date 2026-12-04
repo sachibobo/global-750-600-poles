@@ -50,6 +50,16 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
         border-radius:12px; font-size:16px; margin-bottom:14px; }
 .note-box { border-left:5px solid var(--blue); background:#eff6ff; padding:15px 18px; margin:16px 0; }
 .warn { border-left-color:#f59e0b; background:#fff7ed; }
+.toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:14px 0; }
+.toolbar button, .toolbar select { padding:8px 12px; border:1px solid #cbd5e1; border-radius:9px;
+  background:#fff; color:#0f172a; font-size:13px; cursor:pointer; }
+.toolbar button.active { background:#1d4ed8; color:#fff; border-color:#1d4ed8; }
+.toolbar label { font-size:13px; font-weight:700; color:#334155; }
+.toolbar input[type=range] { width:170px; margin:0; padding:0; }
+.legend { display:grid; grid-template-columns:repeat(auto-fill,minmax(175px,1fr)); gap:6px 14px; margin-top:14px; }
+.legend-item { display:flex; align-items:center; gap:7px; font-size:12px; color:#334155; }
+.swatch { width:13px; height:13px; border-radius:3px; display:inline-block; flex:none; border:1px solid rgba(15,23,42,.2); }
+#map { position:relative; }
 @media(max-width:900px) { .site-shell{display:block} .sidebar{position:relative;height:auto;
   border-right:0;border-bottom:1px solid var(--line)} .hero h1{font-size:30px} }
 </style></head><body>
@@ -64,6 +74,7 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <li><b>2026-12-04 — boundary anchors.</b> Added six poles already present in the master table but dropped by the strict 600–750 filter: G750-14 Malani (762 Ma), G750-15 Kitoi (758 Ma), G750-16 Mundine Well (755 Ma), G750-17 Chuar Group (751 Ma), G750-18 Bunyeroo (590 Ma), G750-19 Bull Arm (592 Ma). All carry an explicit <code>Window_role</code>; G750-03 LTM1 is re-tagged as an upper anchor and harmonised to the master-table 760 Ma.</li>
 <li><b>2026-12-04 — primary-source correction.</b> G750-04 Nantuo age changed 645 → 636.3 ± 4.9 Ma and PLONG 165.9°E → 165.0°E against Zhang et al. (2013), J Asian Earth Sci 72:164–177, DOI 10.1016/j.jseaes.2012.11.022; the pole is the first Nantuo result to pass a strata-bound reversal test.</li>
 <li><b>Screened but not added.</b> Kaijianqiao Fm (792.9 ± 5.5 Ma) and revised Gunbarrel LIP (ca. 780 Ma, Ding et al. 2025) lie above the anchor range; Ediacaran Doushantuo poles are younger than ~600 Ma; the ca. 726 Ma Oman dykes (Swanson-Hysell et al. 2025, Geology) lack published pole coordinates in the accessible abstract and overlap the 720 Ma Shaat/Mirbat entry. The unpublished thesis variant of LTM2 (15°N/157.3°E) is noted but not entered — only the peer-reviewed Jing et al. (2015) grand mean is used.</li>
+<li><b>2026-12-04 — plate-ID map upgrade.</b> Added GPlates plate IDs to all 19 poles from the Li et al. (2023) 2000–540 Ma full-plate model (90°E/90°W scenarios). The interactive map now draws global plate polygons at the selected snapshot, colours poles and plates by the same plate ID, and rotates poles into the reconstruction frame. Poles above 750 Ma are displayed at the 750 Ma snapshot because the model has no resolved continental topologies older than that; Kitoi (G750-15) is assigned to plate 101 because Siberia is not separated at 750 Ma in this model.</li>
 <li><b>Ongoing.</b> The Baltica and Laurentia source repositories are monitored weekly. The 2026-12-04 check hit the GitHub anonymous API quota without changing either baseline; no pole changes were inferred from commit messages alone.</li>
 </ul>
 <div class="note-box"><b>Duplicate policy.</b> When a pole appears in more than one source, the most recent recomputation from site-level VGPs wins. The superseded entry is kept in the assessment note with its coordinates so the change is traceable.</div>

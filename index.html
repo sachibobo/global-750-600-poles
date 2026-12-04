@@ -50,6 +50,16 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
         border-radius:12px; font-size:16px; margin-bottom:14px; }
 .note-box { border-left:5px solid var(--blue); background:#eff6ff; padding:15px 18px; margin:16px 0; }
 .warn { border-left-color:#f59e0b; background:#fff7ed; }
+.toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:14px 0; }
+.toolbar button, .toolbar select { padding:8px 12px; border:1px solid #cbd5e1; border-radius:9px;
+  background:#fff; color:#0f172a; font-size:13px; cursor:pointer; }
+.toolbar button.active { background:#1d4ed8; color:#fff; border-color:#1d4ed8; }
+.toolbar label { font-size:13px; font-weight:700; color:#334155; }
+.toolbar input[type=range] { width:170px; margin:0; padding:0; }
+.legend { display:grid; grid-template-columns:repeat(auto-fill,minmax(175px,1fr)); gap:6px 14px; margin-top:14px; }
+.legend-item { display:flex; align-items:center; gap:7px; font-size:12px; color:#334155; }
+.swatch { width:13px; height:13px; border-radius:3px; display:inline-block; flex:none; border:1px solid rgba(15,23,42,.2); }
+#map { position:relative; }
 @media(max-width:900px) { .site-shell{display:block} .sidebar{position:relative;height:auto;
   border-right:0;border-bottom:1px solid var(--line)} .hero h1{font-size:30px} }
 </style></head><body>
@@ -88,5 +98,5 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 </section>
 <section class="card"><h2>Quality rating</h2>
 <p><b>Grade A</b> poles satisfy the full set of reliability criteria in their source compilation. <b>Grade B</b> poles are retained as likely useful but lack one or more criteria. Q (Van der Voo 1990) and R (Meert et al. 2020) are recorded where available. A pole is not automatically comparable across compilations — check the assessment note before use.</p>
-<div class="note-box warn"><b>Window caveat.</b> Coverage is uneven. Baltica has no reliable pole between 848 Ma and 680 Ma. Seven poles carry an explicit <code>Window_role</code> of <i>upper</i> or <i>lower anchor</i> and lie outside the nominal 750–600 Ma core (590–592 Ma and 751–762 Ma); they are tagged, not blended into the core. The 720 Ma LTM2 pole (G750-13) is inside the core but has no Nordic A grade and no Q/R subscores in the source. Do not interpolate across gaps to force an APWP fit.</div>
+<div class="note-box warn"><b>Window caveat.</b> Coverage is uneven. Baltica has no reliable pole between 848 Ma and 680 Ma. Seven poles carry an explicit <code>Window_role</code> of <i>upper</i> or <i>lower anchor</i> and lie outside the nominal 750–600 Ma core (590–592 Ma and 751–762 Ma); they are tagged, not blended into the core. The 720 Ma LTM2 pole (G750-13) is inside the core but has no Nordic A grade and no Q/R subscores in the source. Do not interpolate across gaps to force an APWP fit. The interactive map adds GPlates plate IDs and a model-based reconstruction mode; reported pole coordinates are never replaced by model coordinates.</div>
 </section></div></main></div></body></html>

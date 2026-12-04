@@ -50,6 +50,16 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
         border-radius:12px; font-size:16px; margin-bottom:14px; }
 .note-box { border-left:5px solid var(--blue); background:#eff6ff; padding:15px 18px; margin:16px 0; }
 .warn { border-left-color:#f59e0b; background:#fff7ed; }
+.toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:14px 0; }
+.toolbar button, .toolbar select { padding:8px 12px; border:1px solid #cbd5e1; border-radius:9px;
+  background:#fff; color:#0f172a; font-size:13px; cursor:pointer; }
+.toolbar button.active { background:#1d4ed8; color:#fff; border-color:#1d4ed8; }
+.toolbar label { font-size:13px; font-weight:700; color:#334155; }
+.toolbar input[type=range] { width:170px; margin:0; padding:0; }
+.legend { display:grid; grid-template-columns:repeat(auto-fill,minmax(175px,1fr)); gap:6px 14px; margin-top:14px; }
+.legend-item { display:flex; align-items:center; gap:7px; font-size:12px; color:#334155; }
+.swatch { width:13px; height:13px; border-radius:3px; display:inline-block; flex:none; border:1px solid rgba(15,23,42,.2); }
+#map { position:relative; }
 @media(max-width:900px) { .site-shell{display:block} .sidebar{position:relative;height:auto;
   border-right:0;border-bottom:1px solid var(--line)} .hero h1{font-size:30px} }
 </style></head><body>

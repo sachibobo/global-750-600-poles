@@ -13,9 +13,11 @@ compilations.
 
 | Path | Contents |
 |---|---|
-| `data/global_poles_750_600.csv` | Source data — 24 columns, one row per pole. **This is the only file to edit.** |
+| `data/global_poles_750_600.csv` | Source data — 27 columns, one row per pole. **This is the only file to edit for pole data.** |
 | `scripts/seed_data.py` | Deterministic generator for the CSV from audited source records |
-| `scripts/rebuild.py` | Rebuilds all HTML pages from the CSV |
+| `scripts/build_gplates_assets.py` | Regenerates GPlates plate polygons and rotated-pole JSON (needs pygplates venv) |
+| `assets/` | Generated plate/pole GeoJSON and palette consumed by the interactive map |
+| `scripts/rebuild.py` | Rebuilds all HTML pages from the CSV and assets (standard library only) |
 | `pages/` | Generated: pole compilation, interactive map, paleolatitude, revisions, resources |
 | `pole_assessments/` | Generated: one assessment page per pole |
 | `.github/workflows/rebuild.yml` | Rebuilds and commits generated pages after data changes |
@@ -23,14 +25,31 @@ compilations.
 ## Workflow
 
 1. Edit `scripts/seed_data.py` (or `data/global_poles_750_600.csv` directly).
-2. Run `python3 scripts/rebuild.py`.
-3. Commit. GitHub Pages serves the site from the `main` branch root.
+2. If pole ages or plate assignments changed, regenerate `assets/` with the local pygplates venv:
+   `~/pygplates_venv/bin/python scripts/build_gplates_assets.py`.
+3. Run `python3 scripts/rebuild.py`.
+4. Commit. GitHub Pages serves the site from the `main` branch root; the Actions workflow only needs the standard library.
 
 ## Quality fields
 
 `Q` = Van der Voo (1990) Q score; `R` = Meert et al. (2020) R score;
 `Grade` = Nordic workshop grade from the source compilation (A/B, or the user table's own assignment).
 “—” means the source gave no subscores; it is never back-filled by guesswork.
+
+## Plate IDs and reconstruction map
+
+Each pole has a `Plate_ID`, `Plate_Name` and `Recon_age_Ma`, assigned from the
+[Li, Liu & Ernst (2023)](https://doi.org/10.1016/j.earscirev.2023.104336)
+2000–540 Ma full-plate GPlates model (supplementary scenarios 90°E and 90°W).
+The interactive map draws global plate polygons for the selected snapshot and rotates
+each pole with the finite rotation of its assigned plate ID to that same snapshot.
+Pole and plate colours are keyed to the same plate ID. Poles older than 750 Ma are
+shown at the 750 Ma snapshot because the model has no resolved continental topologies
+older than that; their reported ages remain unchanged.
+
+The reported-coordinate mode shows all poles at their original PLAT/PLONG with no
+plate polygons. Do not overlay reported paleomagnetic poles directly on a
+paleogeographic reconstruction without applying a plate rotation first.
 
 ## Provenance
 
@@ -50,3 +69,4 @@ Coordinates, ages and scores come from source fields; no value is invented.
 - **LTM2.** G750-13 (720 Ma upper Liantuo) is inside the core but has no Nordic A grade and no Q/R subscores in the source; Q/R are left as “—”.
 - **Pole latitude ≠ site paleolatitude.** Convert with sampling coordinates before use.
 - **Cross-block TPW tests** require rotating each block into a common reference frame first.
+- **GPlates model choice.** Plate IDs and reconstruction geometry are one published model, not an independent observation. The 90°E and 90°W scenarios differ in absolute longitude; compare poles within one scenario only.

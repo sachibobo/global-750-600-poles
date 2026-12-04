@@ -50,6 +50,16 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
         border-radius:12px; font-size:16px; margin-bottom:14px; }
 .note-box { border-left:5px solid var(--blue); background:#eff6ff; padding:15px 18px; margin:16px 0; }
 .warn { border-left-color:#f59e0b; background:#fff7ed; }
+.toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:14px 0; }
+.toolbar button, .toolbar select { padding:8px 12px; border:1px solid #cbd5e1; border-radius:9px;
+  background:#fff; color:#0f172a; font-size:13px; cursor:pointer; }
+.toolbar button.active { background:#1d4ed8; color:#fff; border-color:#1d4ed8; }
+.toolbar label { font-size:13px; font-weight:700; color:#334155; }
+.toolbar input[type=range] { width:170px; margin:0; padding:0; }
+.legend { display:grid; grid-template-columns:repeat(auto-fill,minmax(175px,1fr)); gap:6px 14px; margin-top:14px; }
+.legend-item { display:flex; align-items:center; gap:7px; font-size:12px; color:#334155; }
+.swatch { width:13px; height:13px; border-radius:3px; display:inline-block; flex:none; border:1px solid rgba(15,23,42,.2); }
+#map { position:relative; }
 @media(max-width:900px) { .site-shell{display:block} .sidebar{position:relative;height:auto;
   border-right:0;border-bottom:1px solid var(--line)} .hero h1{font-size:30px} }
 </style></head><body>
@@ -62,13 +72,15 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <label class="sr-only" for="q">Search</label>
 <input id="q" type="search" placeholder="Filter by block, unit, age or reference…">
 <div class="table-wrap"><table id="tbl"><thead><tr>
-<th>Code</th><th>Block</th><th>Unit</th><th>Age Ma</th><th>PLAT</th><th>PLONG</th>
-<th>A95</th><th>Q</th><th>R</th><th>Grade</th><th>Window role</th><th>Reference</th>
+<th>Code</th><th>Block</th><th>Unit</th><th>Age Ma</th><th>Plate ID</th><th>Plate name</th>
+<th>PLAT</th><th>PLONG</th><th>A95</th><th>Q</th><th>R</th><th>Grade</th><th>Window role</th><th>Reference</th>
 </tr></thead><tbody><tr>
 <td class="nowrap"><a href="../pole_assessments/G750-01.html">G750-01</a></td>
 <td class="nowrap">Laurentia</td>
 <td class="unit">Franklin LIP (grand mean)</td>
 <td class="nowrap">719</td>
+<td class="nowrap">101</td>
+<td>Laurentia / Rodinia remnant</td>
 <td class="nowrap">6.6</td>
 <td class="nowrap">162.1</td>
 <td class="nowrap">3.0</td>
@@ -82,6 +94,8 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <td class="nowrap">India-Oman (Mirbat)</td>
 <td class="unit">Shaat dyke swarm</td>
 <td class="nowrap">720</td>
+<td class="nowrap">501</td>
+<td>India</td>
 <td class="nowrap">25.9</td>
 <td class="nowrap">104.9</td>
 <td class="nowrap">7.2</td>
@@ -95,6 +109,8 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <td class="nowrap">South China</td>
 <td class="unit">Liantuo Fm lower member (LTM1)</td>
 <td class="nowrap">760</td>
+<td class="nowrap">602</td>
+<td>South China-Tarim</td>
 <td class="nowrap">20.0</td>
 <td class="nowrap">148.7</td>
 <td class="nowrap">10.0</td>
@@ -108,6 +124,8 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <td class="nowrap">South China</td>
 <td class="unit">Nantuo Fm</td>
 <td class="nowrap">636.3</td>
+<td class="nowrap">602</td>
+<td>South China</td>
 <td class="nowrap">9.3</td>
 <td class="nowrap">165.0</td>
 <td class="nowrap">4.3</td>
@@ -121,6 +139,8 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <td class="nowrap">Tarim</td>
 <td class="unit">Qiaoenbrak Fm</td>
 <td class="nowrap">675</td>
+<td class="nowrap">580</td>
+<td>Tarim</td>
 <td class="nowrap">6.3</td>
 <td class="nowrap">197.5</td>
 <td class="nowrap">8.6</td>
@@ -134,6 +154,8 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <td class="nowrap">Australia-S</td>
 <td class="unit">Elatina Formation (mean of 4)</td>
 <td class="nowrap">640</td>
+<td class="nowrap">8013</td>
+<td>S-W Australia + Mawson</td>
 <td class="nowrap">-49.9</td>
 <td class="nowrap">344.4</td>
 <td class="nowrap">13.5</td>
@@ -147,6 +169,8 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <td class="nowrap">Australia-S</td>
 <td class="unit">Nuccaleena Formation</td>
 <td class="nowrap">633</td>
+<td class="nowrap">8013</td>
+<td>S-W Australia + Mawson</td>
 <td class="nowrap">-32.3</td>
 <td class="nowrap">350.8</td>
 <td class="nowrap">3.4</td>
@@ -160,6 +184,8 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <td class="nowrap">Tarim</td>
 <td class="unit">Lower Sugetbrak Fm</td>
 <td class="nowrap">625</td>
+<td class="nowrap">580</td>
+<td>Tarim</td>
 <td class="nowrap">-21.1</td>
 <td class="nowrap">87.4</td>
 <td class="nowrap">6.6</td>
@@ -173,6 +199,8 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <td class="nowrap">Baltica</td>
 <td class="unit">Egersund dykes (revised)</td>
 <td class="nowrap">616</td>
+<td class="nowrap">302</td>
+<td>Baltica</td>
 <td class="nowrap">20.8</td>
 <td class="nowrap">89.0</td>
 <td class="nowrap">5.4</td>
@@ -186,6 +214,8 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <td class="nowrap">Baltica</td>
 <td class="unit">Bakeevo formation</td>
 <td class="nowrap">680</td>
+<td class="nowrap">101</td>
+<td>Rodinia remnant</td>
 <td class="nowrap">51.5</td>
 <td class="nowrap">308.8</td>
 <td class="nowrap">5.9</td>
@@ -199,6 +229,8 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <td class="nowrap">Baltica</td>
 <td class="unit">Kurgashlya formation</td>
 <td class="nowrap">680</td>
+<td class="nowrap">101</td>
+<td>Rodinia remnant</td>
 <td class="nowrap">59.8</td>
 <td class="nowrap">334.2</td>
 <td class="nowrap">5.3</td>
@@ -212,6 +244,8 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <td class="nowrap">Laurentia</td>
 <td class="unit">Long Range Dykes (3-dyke mean)</td>
 <td class="nowrap">615</td>
+<td class="nowrap">101</td>
+<td>Laurentia</td>
 <td class="nowrap">-12.3</td>
 <td class="nowrap">165.4</td>
 <td class="nowrap">20.0</td>
@@ -225,6 +259,8 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <td class="nowrap">South China</td>
 <td class="unit">Liantuo Fm upper member (LTM2)</td>
 <td class="nowrap">720</td>
+<td class="nowrap">602</td>
+<td>South China - Tarim</td>
 <td class="nowrap">13.2</td>
 <td class="nowrap">155.2</td>
 <td class="nowrap">5.3</td>
@@ -238,6 +274,8 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <td class="nowrap">India</td>
 <td class="unit">Malani Igneous Suite 2 combined</td>
 <td class="nowrap">762</td>
+<td class="nowrap">501</td>
+<td>India</td>
 <td class="nowrap">69.4</td>
 <td class="nowrap">75.7</td>
 <td class="nowrap">6.5</td>
@@ -251,6 +289,8 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <td class="nowrap">Siberia–west</td>
 <td class="unit">Kitoi Cryogenian dykes</td>
 <td class="nowrap">758</td>
+<td class="nowrap">101</td>
+<td>Rodinia remnant (Siberia unseparated at 750 Ma)</td>
 <td class="nowrap">1.1</td>
 <td class="nowrap">22.4</td>
 <td class="nowrap">7.4</td>
@@ -264,6 +304,8 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <td class="nowrap">Australia–W</td>
 <td class="unit">Mundine Well Dykes 2 combined</td>
 <td class="nowrap">755</td>
+<td class="nowrap">8013</td>
+<td>Australia-Mawson</td>
 <td class="nowrap">45.3</td>
 <td class="nowrap">135.4</td>
 <td class="nowrap">4.1</td>
@@ -277,6 +319,8 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <td class="nowrap">Laurentia</td>
 <td class="unit">Chuar Group (Carbon Butte–Awatubi members)</td>
 <td class="nowrap">751</td>
+<td class="nowrap">101</td>
+<td>Rodinia</td>
 <td class="nowrap">14.2</td>
 <td class="nowrap">163.8</td>
 <td class="nowrap">3.5</td>
@@ -290,6 +334,8 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <td class="nowrap">Australia-S</td>
 <td class="unit">Bunyeroo Formation</td>
 <td class="nowrap">590</td>
+<td class="nowrap">8013</td>
+<td>Mawson+WAC</td>
 <td class="nowrap">18.1</td>
 <td class="nowrap">196.3</td>
 <td class="nowrap">8.8</td>
@@ -303,6 +349,8 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <td class="nowrap">Avalonia (West)</td>
 <td class="unit">Bonavista Bull Arm Fm (combined)</td>
 <td class="nowrap">592</td>
+<td class="nowrap">714</td>
+<td>West Gondwana</td>
 <td class="nowrap">-15.5</td>
 <td class="nowrap">278.2</td>
 <td class="nowrap">11.9</td>

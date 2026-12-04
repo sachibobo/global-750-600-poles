@@ -21,6 +21,7 @@ HEADER = [
     "SLAT", "SLONG", "PLAT", "PLONG", "A95", "dp", "dm",
     "Q", "R", "Grade", "Window_role", "Age_Ma", "Age_min", "Age_max", "Age_basis",
     "Reference", "DOI", "Source_database", "Source_record", "Notes",
+    "Plate_ID", "Plate_Name", "Recon_age_Ma",
 ]
 
 # Poles outside the nominal 600–750 Ma window are retained as explicit
@@ -34,6 +35,43 @@ ROLE_OVERRIDES = {
     "G750-17": "upper anchor",  # 751 Ma, Chuar Group
     "G750-18": "lower anchor",  # 590 Ma, Bunyeroo
     "G750-19": "lower anchor",  # 592 Ma, Bull Arm
+}
+
+# GPlates plate assignment for the interactive reconstruction map.
+# Source: Li, Liu & Ernst (2023, Earth-Science Reviews 238:104336,
+# DOI 10.1016/j.earscirev.2023.104336), supplementary 2000-540 Ma
+# full-plate model, scenarios 90E/90W. Recon_age_Ma is the topological
+# snapshot used for display; poles above 750 Ma are clamped to 750 Ma
+# because the model has no resolved continental topologies older than 750 Ma.
+PLATE_ASSIGNMENTS = {
+    "G750-01": ("101",  "Laurentia / Rodinia remnant", "719"),
+    "G750-02": ("501",  "India", "720"),
+    "G750-03": ("602",  "South China-Tarim", "750"),
+    "G750-04": ("602",  "South China", "636.3"),
+    "G750-05": ("580",  "Tarim", "675"),
+    "G750-06": ("8013", "S-W Australia + Mawson", "640"),
+    "G750-07": ("8013", "S-W Australia + Mawson", "633"),
+    "G750-08": ("580",  "Tarim", "625"),
+    "G750-09": ("302",  "Baltica", "616"),
+    "G750-10": ("101",  "Rodinia remnant", "680"),
+    "G750-11": ("101",  "Rodinia remnant", "680"),
+    "G750-12": ("101",  "Laurentia", "615"),
+    "G750-13": ("602",  "South China - Tarim", "720"),
+    "G750-14": ("501",  "India", "750"),
+    "G750-15": ("101",  "Rodinia remnant (Siberia unseparated at 750 Ma)", "750"),
+    "G750-16": ("8013", "Australia-Mawson", "750"),
+    "G750-17": ("101",  "Rodinia", "750"),
+    "G750-18": ("8013", "Mawson+WAC", "590"),
+    "G750-19": ("714",  "West Gondwana", "592"),
+}
+
+# Categorical, CVD-checkable palette (ColorBrewer Paired + Dark2 accents).
+# Oceanic plates not in this map are drawn in neutral grey.
+PLATE_PALETTE = {
+    "101": "#1f78b4", "294": "#a6cee3", "302": "#33a02c", "401": "#e31a1c",
+    "501": "#ff7f00", "580": "#b2df8a", "601": "#6a3d9a", "602": "#fb9a99",
+    "714": "#b15928", "716": "#cab2d6", "717": "#1b9e77", "8011": "#ffff99",
+    "8013": "#e377c2",
 }
 
 # Each row is a dict keyed by HEADER names. Empty string = not reported.
@@ -283,6 +321,10 @@ def main() -> None:
         writer.writeheader()
         for p in POLES:
             p["Window_role"] = ROLE_OVERRIDES.get(p["Code"], "core")
+            plate_id, plate_name, recon_age = PLATE_ASSIGNMENTS[p["Code"]]
+            p["Plate_ID"] = plate_id
+            p["Plate_Name"] = plate_name
+            p["Recon_age_Ma"] = recon_age
             assert set(p) == set(HEADER), (p["Code"], set(HEADER) - set(p))
             writer.writerow(p)
     print(f"wrote {len(POLES)} poles -> {out}")

@@ -5,6 +5,7 @@ A database-linked working resource for Neoproterozoic paleomagnetic poles, model
 and [Laurentia Precambrian Poles](https://swanson-hysell-group.github.io/2026_Laurentia_Precambrian_poles/)
 compilations.
 
+**Live site:** https://sachibobo.github.io/global-750-600-poles/
 **Status:** first release, 12 audited poles from 6 blocks, non-exhaustive.
 **Age window:** 750–600 Ma (Sturtian through Ediacaran).
 

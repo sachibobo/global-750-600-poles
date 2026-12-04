@@ -1,0 +1,446 @@
+#!/usr/bin/env python3
+"""Rebuild all static pages from data/global_poles_750_600.csv.
+
+Mirrors the Baltica Precambrian Poles architecture: source data lives in
+data/, HTML is generated output, and GitHub Actions reruns this script
+after any data change.
+
+Run: python3 scripts/rebuild.py
+"""
+from __future__ import annotations
+
+import csv
+import html
+import math
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CSV = ROOT / "data" / "global_poles_750_600.csv"
+PAGES = ROOT / "pages"
+ASSESS = ROOT / "pole_assessments"
+
+CSS = """
+:root { --navy:#213952; --blue:#2563eb; --light:#f8fafc; --line:#e5e7eb;
+        --muted:#64748b; --card:#fff; --chip:#eef2ff; }
+* { box-sizing:border-box; }
+body { margin:0; background:#f6f7fb; color:#0f172a;
+       font-family:Inter,"Segoe UI",Roboto,"Helvetica Neue","PingFang SC",sans-serif;
+       font-size:16px; line-height:1.45; }
+a { color:#06c; }
+code { background:#f1f5f9; padding:2px 5px; border-radius:5px;
+       font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.95em; }
+.site-shell { display:grid; grid-template-columns:280px minmax(0,1fr); min-height:100vh; }
+.sidebar { position:sticky; top:0; align-self:start; height:100vh; overflow:auto;
+           background:#fff; border-right:1px solid var(--line); padding:26px 20px; }
+.logo { display:block; text-decoration:none; color:#1e3a8a; font-weight:900;
+        letter-spacing:.02em; line-height:1.12; font-size:19px; margin-bottom:26px; }
+.nav a { display:block; color:#0f172a; text-decoration:none; border-radius:10px;
+         padding:10px 12px; font-weight:650; }
+.nav a:hover { background:#eff6ff; color:#1d4ed8; }
+.nav a.active { background:#dbeafe; color:#1d4ed8; font-weight:800; }
+.nav-note { font-size:12px; color:#64748b; margin:18px 12px 0; line-height:1.4; }
+.content { min-width:0; }
+.hero { background:#fff; padding:38px 4vw 24px; border-bottom:1px solid var(--line); }
+.hero h1 { font-size:38px; margin:0 0 12px; letter-spacing:-.03em; }
+.hero p { color:#475569; font-size:17px; max-width:900px; margin:0; }
+.container { max-width:1280px; margin:0 auto; padding:30px 4vw 70px; }
+.card { background:#fff; border-radius:18px; padding:26px; margin:22px 0;
+        box-shadow:0 8px 28px rgba(15,23,42,.07); }
+.card h2 { margin-top:0; font-size:26px; letter-spacing:-.02em; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(215px,1fr)); gap:14px; margin-top:16px; }
+.info { background:#f8fafc; border:1px solid #dbe1ea; border-radius:12px; padding:16px; }
+.label { font-weight:800; color:#334155; margin-bottom:6px; }
+.small { font-size:13px; color:var(--muted); }
+.button-row { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
+.button { display:inline-block; text-decoration:none; background:#2563eb; color:#fff;
+          font-weight:800; padding:11px 15px; border-radius:10px; }
+.button.secondary { background:#e0ecff; color:#1d4ed8; }
+.table-wrap { overflow:auto; border:1px solid #dbe1ea; border-radius:12px; }
+table { border-collapse:collapse; width:100%; font-size:13px; }
+th { background:#eef3fa; text-align:left; padding:11px 9px; position:sticky; top:0; white-space:nowrap; }
+td { padding:10px 9px; border-top:1px solid #e2e8f0; vertical-align:top; }
+td.nowrap { white-space:nowrap; }
+tr:hover { background:#f8fbff; }
+.badge { display:inline-block; padding:3px 9px; border-radius:999px; font-weight:800; font-size:12px; }
+.grade-a { background:#d6f7df; color:#085b20; }
+.grade-b { background:#dbeafe; color:#123f8c; }
+input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #cbd5e1;
+        border-radius:12px; font-size:16px; margin-bottom:14px; }
+.note-box { border-left:5px solid var(--blue); background:#eff6ff; padding:15px 18px; margin:16px 0; }
+.warn { border-left-color:#f59e0b; background:#fff7ed; }
+@media(max-width:900px) { .site-shell{display:block} .sidebar{position:relative;height:auto;
+  border-right:0;border-bottom:1px solid var(--line)} .hero h1{font-size:30px} }
+"""
+
+
+def esc(v: str | float | None) -> str:
+    return html.escape(str(v or ""))
+
+
+def load() -> list[dict]:
+    with CSV.open(encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    for r in rows:
+        assert len(r) == 23 and None not in r, f"column misalignment: {r.get('Code')}"
+        assert 600 <= float(r["Age_Ma"]) <= 765, f"age outside window: {r['Code']}"
+    return rows
+
+
+def shell(title: str, body: str, active: str = "") -> str:
+    nav = [
+        ("index.html", "Home / overview", "home"),
+        ("pages/pole_compilation.html", "Pole compilation", "compilation"),
+        ("pages/interactive_pole_map.html", "Interactive pole map", "map"),
+        ("pages/paleolatitude.html", "Paleolatitude through time", "paleolat"),
+        ("pages/revisions_and_additions.html", "Revisions and additions", "revisions"),
+        ("pole_assessments/index.html", "Pole assessments", "assessments"),
+        ("pages/resources.html", "Resources", "resources"),
+    ]
+    links = "".join(
+        f'<a href="{h}"{" class=\'active\'" if key == active else ""}>{esc(t)}</a>'
+        for h, t, key in nav
+    )
+    prefix = "" if active == "home" else "../"
+    links = links.replace('href="pages/', f'href="{prefix}pages/').replace(
+        'href="pole_assessments/', f'href="{prefix}pole_assessments/'
+    )
+    links = links.replace('href="index.html"', f'href="{prefix}index.html"')
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{esc(title)}</title><style>{CSS}</style></head><body>
+<div class="site-shell"><aside class="sidebar">
+<a class="logo" href="{prefix}index.html">GLOBAL 750–600 Ma<br>PALEOMAGNETIC POLES<span class="small">Working compilation</span></a>
+<nav class="nav">{links}</nav>
+<p class="nav-note">Scientific inputs stay in <code>data/</code>. HTML is generated output; rebuild with <code>scripts/rebuild.py</code>.</p>
+</aside><main class="content">{body}</main></div></body></html>
+"""
+
+
+def hero(h1: str, p: str) -> str:
+    return f'<header class="hero"><h1>{esc(h1)}</h1><p>{esc(p)}</p></header>'
+
+
+def write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    print("wrote", path.relative_to(ROOT))
+
+
+def grade_badge(g: str) -> str:
+    cls = "grade-a" if g == "A" else "grade-b" if g == "B" else "grade-c"
+    return f'<span class="badge {cls}">{esc(g)}</span>'
+
+
+def build_index(rows: list[dict]) -> None:
+    blocks = Counter(r["Block"] for r in rows)
+    grades = Counter(r["Grade"] for r in rows)
+    block_html = "".join(
+        f'<div class="info"><div class="label">{esc(b)}</div><div class="value">{n} poles</div></div>'
+        for b, n in blocks.most_common()
+    )
+    body = hero(
+        "Global 750–600 Ma Paleomagnetic Pole Compilation",
+        "A database-linked working resource for Neoproterozoic (Tonian–Ediacaran) paleomagnetic poles. "
+        "Built from an audited master table and two curated craton-scale compilations; every row preserves "
+        "its source record and quality assessment.",
+    ) + f"""<div class="container">
+<section class="card"><h2>Overview</h2>
+<p>This compilation covers a 150 Myr window spanning the Sturtian and Marinoan glaciations and the "
+"rise of the Ediacaran biota — the interval most relevant to tests of true polar wander and "
+"supercontinent reconstruction. It is a <b>living, non-exhaustive</b> working database: the first "
+"release contains {len(rows)} audited poles from {len(blocks)} blocks.</p>
+<div class="grid">
+  <div class="info"><div class="label">Poles</div><div class="value">{len(rows)}</div></div>
+  <div class="info"><div class="label">Blocks</div><div class="value">{len(blocks)}</div></div>
+  <div class="info"><div class="label">Age window</div><div class="value">750–600 Ma</div></div>
+  <div class="info"><div class="label">Grade A / B</div><div class="value">{grades['A']} / {grades['B']}</div></div>
+</div>
+<div class="button-row">
+<a class="button secondary" href="pages/pole_compilation.html">Open pole compilation</a>
+<a class="button secondary" href="pages/interactive_pole_map.html">Open interactive map</a>
+<a class="button secondary" href="pages/paleolatitude.html">Open paleolatitude figure</a>
+</div></section>
+<section class="card"><h2>Block coverage</h2><div class="grid">{block_html}</div></section>
+<section class="card"><h2>Data provenance</h2>
+<p>Poles are transcribed from three audited one-hand sources:</p>
+<ul>
+<li><b>User master table</b> — <code>全球板块古地磁极数据表_1300-200Ma_Q-R筛选.xlsx</code>, sheet <code>1300-541Ma_前寒武</code> (Q/R dual scoring).</li>
+<li><b>Baltica Precambrian Poles</b> — <code>seg-lab-helsinki/Baltica_Precambrian_Poles</code> (A/B/C+ workshop grades).</li>
+<li><b>Laurentia Precambrian Poles</b> — <code>swanson-hysell-group/2026_Laurentia_Precambrian_poles</code> (Nordic 71-column format with Q(7)/Rsum/Grade).</li>
+</ul>
+<p class="small">All coordinates, ages and scores come from source fields. Where a source gives no Q/R subscores, the field is marked “—” rather than invented.</p>
+</section>
+<section class="card"><h2>Quality rating</h2>
+<p><b>Grade A</b> poles satisfy the full set of reliability criteria in their source compilation. <b>Grade B</b> poles are retained as likely useful but lack one or more criteria. Q (Van der Voo 1990) and R (Meert et al. 2020) are recorded where available. A pole is not automatically comparable across compilations — check the assessment note before use.</p>
+<div class="note-box warn"><b>Window caveat.</b> Coverage is uneven. Baltica has no reliable pole between 848 Ma and 680 Ma. One pole (G750-03, Liantuo Fm lower member, 763 Ma) sits just outside the nominal 750 Ma upper bound and is retained because it anchors the Tonian–Cryogenian transition. Do not interpolate across gaps to force an APWP fit.</div>
+</section></div>"""
+    write(ROOT / "index.html", shell("Global 750–600 Ma Poles — Overview", body, "home"))
+
+
+def build_compilation(rows: list[dict]) -> None:
+    trs = []
+    for r in rows:
+        code = esc(r["Code"])
+        trs.append(f"""<tr>
+<td class="nowrap"><a href="../pole_assessments/{code}.html">{code}</a></td>
+<td class="nowrap">{esc(r['Block'])}</td>
+<td class="unit">{esc(r['Unit'])}</td>
+<td class="nowrap">{esc(r['Age_Ma'])}</td>
+<td class="nowrap">{esc(r['PLAT'])}</td>
+<td class="nowrap">{esc(r['PLONG'])}</td>
+<td class="nowrap">{esc(r['A95'])}</td>
+<td class="nowrap">{esc(r['Q'])}</td>
+<td class="nowrap">{esc(r['R'])}</td>
+<td>{grade_badge(r['Grade'])}</td>
+<td class="ref">{esc(r['Reference'])}</td>
+</tr>""")
+    body = hero("Pole compilation", "Searchable table of all audited poles. Click a code for its assessment note.") + f"""<div class="container">
+<section class="card"><h2>Current compilation ({len(rows)} poles)</h2>
+<label class="sr-only" for="q">Search</label>
+<input id="q" type="search" placeholder="Filter by block, unit, age or reference…">
+<div class="table-wrap"><table id="tbl"><thead><tr>
+<th>Code</th><th>Block</th><th>Unit</th><th>Age Ma</th><th>PLAT</th><th>PLONG</th>
+<th>A95</th><th>Q</th><th>R</th><th>Grade</th><th>Reference</th>
+</tr></thead><tbody>{''.join(trs)}</tbody></table></div>
+<p class="small" id="count">Showing {len(rows)} of {len(rows)} poles.</p>
+</section></div>
+<script>
+const q=document.getElementById('q'),tb=document.querySelector('#tbl tbody'),cnt=document.getElementById('count');
+function filter(){{const s=q.value.toLowerCase();let n=0;
+for(const tr of tb.rows){{const hit=tr.textContent.toLowerCase().includes(s);tr.style.display=hit?'':'none';if(hit)n++;}}
+cnt.textContent=`Showing ${{n}} of ${{tb.rows.length}} poles.`;}}
+q.addEventListener('input',filter);
+</script>"""
+    write(PAGES / "pole_compilation.html", shell("Pole compilation", body, "compilation"))
+
+
+def build_map(rows: list[dict]) -> None:
+    pts = []
+    for r in rows:
+        plat = float(r["PLAT"]) if r["PLAT"] else 0.0
+        plon = float(r["PLONG"]) if r["PLONG"] else 0.0
+        color = "#16a34a" if r["Grade"] == "A" else "#2563eb"
+        pts.append(
+            f'{{"code":"{esc(r["Code"])}","block":"{esc(r["Block"])}","unit":"{esc(r["Unit"])}",'
+            f'"age":{r["Age_Ma"]},"lat":{plat},"lon":{plon},"color":"{color}"}}'
+        )
+    data = "[" + ",".join(pts) + "]"
+    body = hero("Interactive pole map", "Pole positions in an orthographic projection. Green = Grade A, blue = Grade B. Drag to rotate; scroll to zoom.") + f"""<div class="container">
+<section class="card"><h2>Pole positions</h2>
+<div id="map" style="width:100%;max-width:820px;margin:0 auto"></div>
+<p class="small">Positions are paleomagnetic pole coordinates (PLAT/PLONG, 0–360°E). No plate reconstruction is applied.</p>
+</section></div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script>
+const poles={data};
+const W=760,H=460,R=200;
+const svg=d3.select('#map').append('svg').attr('viewBox',`0 0 ${{W}} ${{H}}`).style('max-width','100%');
+const g=svg.append('g');
+const proj=d3.geoOrthographic().translate([W/2,H/2]).scale(R).rotate([-40,-15]);
+const path=d3.geoPath(proj);
+const graticule=d3.geoGraticule10();
+const sphere={{type:'Sphere'}};
+g.append('path').datum(sphere).attr('d',path).attr('fill','#f8fafc').attr('stroke','#94a3b8');
+g.append('path').datum(graticule).attr('d',path).attr('fill','none').attr('stroke','#cbd5e1').attr('stroke-width',.6);
+const nodes=g.selectAll('circle').data(poles).enter().append('circle')
+  .attr('r',6).attr('fill',d=>d.color).attr('stroke','#fff').attr('stroke-width',1.2)
+  .attr('cursor','grab')
+  .on('mouseover',function(ev,d){{tip.style('opacity',1).html(`<b>${{d.code}}</b> ${{d.unit}}<br>${{d.block}} · ${{d.age}} Ma<br>${{d.lat.toFixed(1)}}°N / ${{d.lon.toFixed(1)}}°E`);}})
+  .on('mouseout',()=>tip.style('opacity',0));
+function render(){{g.selectAll('path').attr('d',path);
+  nodes.attr('cx',d=>{{const p=proj([d.lon>180?d.lon-360:d.lon,d.lat]);return p?p[0]:-100;}})
+       .attr('cy',d=>{{const p=proj([d.lon>180?d.lon-360:d.lon,d.lat]);return p?p[1]:-100;}})
+       .attr('display',d=>{{const p=proj([d.lon>180?d.lon-360:d.lon,d.lat]);
+          if(!p)return 'none';const dx=p[0]-W/2,dy=p[1]-H/2;return dx*dx+dy*dy<=R*R?'':'none';}});}}
+render();
+const tip=d3.select('#map').append('div').style('position','absolute')
+  .style('background','#0f172a').style('color','#fff').style('padding','8px 10px')
+  .style('border-radius','8px').style('font-size','12px').style('opacity',0).style('pointer-events','none');
+let drag=null;
+svg.on('mousedown',ev=>{{drag=[ev.clientX,proj.rotate()[0],proj.rotate()[1]];}});
+d3.select(window).on('mousemove',ev=>{{if(!drag)return;
+  proj.rotate([drag[1]+(ev.clientX-drag[0])*.4,drag[2]]);render();}})
+  .on('mouseup',()=>drag=null);
+</script>"""
+    write(PAGES / "interactive_pole_map.html", shell("Interactive pole map", body, "map"))
+
+
+def build_paleolat(rows: list[dict]) -> None:
+    pts = sorted(
+        [(float(r["Age_Ma"]), float(r["PLAT"]), r["Code"], r["Block"], r["Grade"]) for r in rows],
+        key=lambda x: -x[0],
+    )
+    W, H = 900, 420
+    x0, x1, y0, y1 = 70, W - 30, 30, H - 55
+    agemin, agemax = 600, 750
+    def sx(a): return x0 + (agemax - a) / (agemax - agemin) * (x1 - x0)
+    def sy(l): return y0 + (90 - l) / 180 * (y1 - y0)
+    svg = [f'<svg viewBox="0 0 {W} {H}" style="max-width:100%">']
+    svg.append(f'<rect x="{x0}" y="{y0}" width="{x1-x0}" height="{y1-y0}" fill="#f8fafc" stroke="#cbd5e1"/>')
+    for lat in (-60, -30, 0, 30, 60):
+        y = sy(lat)
+        svg.append(f'<line x1="{x0}" y1="{y:.1f}" x2="{x1}" y2="{y:.1f}" stroke="#e2e8f0"/>')
+        svg.append(f'<text x="{x0-8}" y="{y+4:.1f}" text-anchor="end" font-size="11" fill="#64748b">{lat}</text>')
+    for age in (600, 650, 700, 750):
+        x = sx(age)
+        svg.append(f'<text x="{x:.1f}" y="{H-32}" text-anchor="middle" font-size="11" fill="#64748b">{age}</text>')
+    for age, plat, code, block, grade in pts:
+        color = "#16a34a" if grade == "A" else "#2563eb"
+        x, y = sx(age), sy(plat)
+        svg.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="{color}" stroke="#fff"><title>{code} {block} {age} Ma: {plat} deg</title></circle>')
+    svg.append('</svg>')
+    body = hero("Paleolatitude through time", "Pole latitude (PLAT) versus nominal age. Green = Grade A, blue = Grade B. Pole latitude is not sample-site paleolatitude; convert with the sampling coordinates before making that claim.") + f"""<div class="container"><section class="card">
+<h2>Pole latitude vs age ({len(rows)} poles)</h2>{''.join(svg)}
+<div class="note-box warn">Pole latitude ≠ site latitude. For a site at (λs, φs), the predicted inclination is tan I = 2 tan λp where λp is the <i>site</i> paleolatitude — compute it from the pole and site coordinates, do not read it off this plot.</div>
+</section></div>"""
+    write(PAGES / "paleolatitude.html", shell("Paleolatitude", body, "paleolat"))
+
+
+def build_revisions(rows: list[dict]) -> None:
+    body = hero("Revisions and additions", "Chronological record of source-database changes incorporated into this compilation.") + """<div class="container"><section class="card"><h2>Change log</h2>
+<ul>
+<li><b>2026-12-04 — initial release.</b> 12 poles, 6 blocks, 750–600 Ma. Sources: user master table (9 poles), Baltica DB (3), Laurentia DB (2); duplicates merged (Egersund revised pole supersedes Walderhaug 2007; Franklin grand mean reconciled with master table).</li>
+<li><b>Ongoing.</b> The Baltica and Laurentia source repositories are monitored weekly. New or revised poles are evaluated against the Q/R criteria before incorporation.</li>
+</ul>
+<div class="note-box"><b>Duplicate policy.</b> When a pole appears in more than one source, the most recent recomputation from site-level VGPs wins. The superseded entry is kept in the assessment note with its coordinates so the change is traceable.</div>
+</section></div>"""
+    write(PAGES / "revisions_and_additions.html", shell("Revisions", body, "revisions"))
+
+
+def build_resources(rows: list[dict]) -> None:
+    body = hero("Resources", "Source databases, quality frameworks and tooling.") + """<div class="container">
+<section class="card"><h2>Source databases</h2><ul>
+<li><a href="https://seg-lab-helsinki.github.io/Baltica_Precambrian_Poles/index.html">Baltica Precambrian Poles</a> — Helsinki SEG lab; A/B/C+ grades; site-level working database.</li>
+<li><a href="https://swanson-hysell-group.github.io/2026_Laurentia_Precambrian_poles/">Laurentia Precambrian Poles</a> — UC Berkeley; Nordic 71-column format, Q(7)/Rsum/Grade, MagIC sites, per-pole notebooks.</li>
+</ul></section>
+<section class="card"><h2>Quality frameworks</h2><ul>
+<li>Van der Voo (1990) Q criteria — seven tests, Q≥4 commonly used as reliability threshold.</li>
+<li>Meert et al. (2020) R criteria — revised scoring, R≥4 threshold.</li>
+<li>Nordic Paleomagnetism Workshop grades A/B (and C+ in the Baltica compilation).</li>
+</ul>
+<p class="small">These frameworks are not interchangeable. A Nordic A pole is not automatically Q=7; always read the assessment note.</p>
+</section>
+<section class="card"><h2>Tooling</h2>
+<p>Source data: <code>data/global_poles_750_600.csv</code> (UTF-8, comma-delimited, 23 columns). Regenerate all pages with <code>python3 scripts/rebuild.py</code>. Regenerate the CSV from audited records with <code>python3 scripts/seed_data.py</code>.</p>
+</section></div>"""
+    write(PAGES / "resources.html", shell("Resources", body, "resources"))
+
+
+def build_assessments(rows: list[dict]) -> None:
+    ASSESS.mkdir(parents=True, exist_ok=True)
+    links = "".join(
+        f'<li><a href="{esc(r["Code"])}.html">{esc(r["Code"])} — {esc(r["Unit"])} '
+        f'({esc(r["Age_Ma"])} Ma, {esc(r["Block"])})</a></li>'
+        for r in rows
+    )
+    write(ASSESS / "index.html", shell(
+        "Pole assessments",
+        hero("Pole assessments", "One note per pole: geological context, magnetization, age control and quality record.") +
+        f'<div class="container"><section class="card"><h2>All poles</h2><ul>{links}</ul></section></div>',
+        "assessments",
+    ))
+    for r in rows:
+        fields = [
+            ("Block", r["Block"]), ("Unit", r["Unit"]), ("Component", r["Component"]),
+            ("Nominal age (Ma)", r["Age_Ma"]),
+            ("Age range", f'{r["Age_min"]}–{r["Age_max"]}' if r["Age_min"] or r["Age_max"] else "—"),
+            ("Age basis", r["Age_basis"] or "—"),
+            ("Sampling coordinates", f'{r["SLAT"]}, {r["SLONG"]}' if r["SLAT"] or r["SLONG"] else "—"),
+            ("Pole latitude", r["PLAT"]), ("Pole longitude (0–360°E)", r["PLONG"]),
+            ("A95 (°)", r["A95"]),
+            ("dp / dm (°)", f'{r["dp"] or "—"} / {r["dm"] or "—"}'),
+            ("Q (Van der Voo)", r["Q"]), ("R (Meert et al.)", r["R"]),
+            ("Grade", r["Grade"]), ("Reference", r["Reference"]),
+            ("DOI", r["DOI"] or "—"), ("Source database", r["Source_database"]),
+            ("Source record", r["Source_record"]),
+        ]
+        rows_html = "".join(
+            f'<tr><th style="width:230px;text-align:left">{esc(k)}</th><td>{esc(v)}</td></tr>'
+            for k, v in fields
+        )
+        body = hero(
+            f'{r["Code"]} — {r["Unit"]}',
+            f'{r["Block"]} · {r["Age_Ma"]} Ma · Grade {r["Grade"]}',
+        ) + f"""<div class="container"><section class="card"><h2>Pole record</h2>
+<div class="table-wrap"><table>{rows_html}</table></div></section>
+<section class="card"><h2>Assessment note</h2><p>{esc(r['Notes'] or 'No additional note recorded.')}</p>
+<div class="note-box warn">This note records source metadata only. It does not substitute for reading the original publication or the source database's full assessment page.</div>
+</section></div>"""
+        write(ASSESS / f'{r["Code"]}.html', shell(
+            f'{r["Code"]} assessment', body, "assessments"
+        ))
+
+
+def build_readme(rows: list[dict]) -> None:
+    blocks = Counter(r["Block"] for r in rows)
+    text = f"""# Global 750–600 Ma Paleomagnetic Pole Compilation
+
+A database-linked working resource for Neoproterozoic paleomagnetic poles, modelled on the
+[Baltica Precambrian Poles](https://seg-lab-helsinki.github.io/Baltica_Precambrian_Poles/index.html)
+and [Laurentia Precambrian Poles](https://swanson-hysell-group.github.io/2026_Laurentia_Precambrian_poles/)
+compilations.
+
+**Status:** first release, {len(rows)} audited poles from {len(blocks)} blocks, non-exhaustive.
+**Age window:** 750–600 Ma (Sturtian through Ediacaran).
+
+## Structure
+
+| Path | Contents |
+|---|---|
+| `data/global_poles_750_600.csv` | Source data — 23 columns, one row per pole. **This is the only file to edit.** |
+| `scripts/seed_data.py` | Deterministic generator for the CSV from audited source records |
+| `scripts/rebuild.py` | Rebuilds all HTML pages from the CSV |
+| `pages/` | Generated: pole compilation, interactive map, paleolatitude, revisions, resources |
+| `pole_assessments/` | Generated: one assessment page per pole |
+| `.github/workflows/rebuild.yml` | Rebuilds and commits generated pages after data changes |
+
+## Workflow
+
+1. Edit `scripts/seed_data.py` (or `data/global_poles_750_600.csv` directly).
+2. Run `python3 scripts/rebuild.py`.
+3. Commit. GitHub Pages serves the site from the `main` branch root.
+
+## Quality fields
+
+`Q` = Van der Voo (1990) Q score; `R` = Meert et al. (2020) R score;
+`Grade` = Nordic workshop grade from the source compilation (A/B, or the user table's own assignment).
+“—” means the source gave no subscores; it is never back-filled by guesswork.
+
+## Provenance
+
+Poles transcribed from:
+- the user's master table `全球板块古地磁极数据表_1300-200Ma_Q-R筛选.xlsx`, sheet `1300-541Ma_前寒武`;
+- `seg-lab-helsinki/Baltica_Precambrian_Poles` → `data/Baltica_poles.csv`;
+- `swanson-hysell-group/2026_Laurentia_Precambrian_poles` → `data/nordic_summaries/nordic_summaries_combined.csv`.
+
+Every row records its `Source_database` and `Source_record` for traceability.
+Coordinates, ages and scores come from source fields; no value is invented.
+
+## Caveats
+
+- **Non-exhaustive.** This is a working skeleton, not a complete global compilation.
+- **Uneven coverage.** Baltica has no reliable pole between 848 and 680 Ma; do not interpolate.
+- **Nominal window.** G750-03 (Liantuo Fm lower member) is 763 Ma, just outside the 750 Ma upper bound; it is retained deliberately as the Tonian–Cryogenian anchor.
+- **Pole latitude ≠ site paleolatitude.** Convert with sampling coordinates before use.
+- **Cross-block TPW tests** require rotating each block into a common reference frame first.
+"""
+    write(ROOT / "README.md", text)
+
+
+def main() -> None:
+    rows = load()
+    build_index(rows)
+    build_compilation(rows)
+    build_map(rows)
+    build_paleolat(rows)
+    build_revisions(rows)
+    build_resources(rows)
+    build_assessments(rows)
+    build_readme(rows)
+    print(f"rebuilt {len(rows)} poles")
+
+
+if __name__ == "__main__":
+    main()

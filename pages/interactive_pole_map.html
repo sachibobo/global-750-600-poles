@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Interactive pole map</title><style>
+:root { --navy:#213952; --blue:#2563eb; --light:#f8fafc; --line:#e5e7eb;
+        --muted:#64748b; --card:#fff; --chip:#eef2ff; }
+* { box-sizing:border-box; }
+body { margin:0; background:#f6f7fb; color:#0f172a;
+       font-family:Inter,"Segoe UI",Roboto,"Helvetica Neue","PingFang SC",sans-serif;
+       font-size:16px; line-height:1.45; }
+a { color:#06c; }
+code { background:#f1f5f9; padding:2px 5px; border-radius:5px;
+       font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.95em; }
+.site-shell { display:grid; grid-template-columns:280px minmax(0,1fr); min-height:100vh; }
+.sidebar { position:sticky; top:0; align-self:start; height:100vh; overflow:auto;
+           background:#fff; border-right:1px solid var(--line); padding:26px 20px; }
+.logo { display:block; text-decoration:none; color:#1e3a8a; font-weight:900;
+        letter-spacing:.02em; line-height:1.12; font-size:19px; margin-bottom:26px; }
+.nav a { display:block; color:#0f172a; text-decoration:none; border-radius:10px;
+         padding:10px 12px; font-weight:650; }
+.nav a:hover { background:#eff6ff; color:#1d4ed8; }
+.nav a.active { background:#dbeafe; color:#1d4ed8; font-weight:800; }
+.nav-note { font-size:12px; color:#64748b; margin:18px 12px 0; line-height:1.4; }
+.content { min-width:0; }
+.hero { background:#fff; padding:38px 4vw 24px; border-bottom:1px solid var(--line); }
+.hero h1 { font-size:38px; margin:0 0 12px; letter-spacing:-.03em; }
+.hero p { color:#475569; font-size:17px; max-width:900px; margin:0; }
+.container { max-width:1280px; margin:0 auto; padding:30px 4vw 70px; }
+.card { background:#fff; border-radius:18px; padding:26px; margin:22px 0;
+        box-shadow:0 8px 28px rgba(15,23,42,.07); }
+.card h2 { margin-top:0; font-size:26px; letter-spacing:-.02em; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(215px,1fr)); gap:14px; margin-top:16px; }
+.info { background:#f8fafc; border:1px solid #dbe1ea; border-radius:12px; padding:16px; }
+.label { font-weight:800; color:#334155; margin-bottom:6px; }
+.small { font-size:13px; color:var(--muted); }
+.button-row { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
+.button { display:inline-block; text-decoration:none; background:#2563eb; color:#fff;
+          font-weight:800; padding:11px 15px; border-radius:10px; }
+.button.secondary { background:#e0ecff; color:#1d4ed8; }
+.table-wrap { overflow:auto; border:1px solid #dbe1ea; border-radius:12px; }
+table { border-collapse:collapse; width:100%; font-size:13px; }
+th { background:#eef3fa; text-align:left; padding:11px 9px; position:sticky; top:0; white-space:nowrap; }
+td { padding:10px 9px; border-top:1px solid #e2e8f0; vertical-align:top; }
+td.nowrap { white-space:nowrap; }
+tr:hover { background:#f8fbff; }
+.badge { display:inline-block; padding:3px 9px; border-radius:999px; font-weight:800; font-size:12px; }
+.grade-a { background:#d6f7df; color:#085b20; }
+.grade-b { background:#dbeafe; color:#123f8c; }
+input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #cbd5e1;
+        border-radius:12px; font-size:16px; margin-bottom:14px; }
+.note-box { border-left:5px solid var(--blue); background:#eff6ff; padding:15px 18px; margin:16px 0; }
+.warn { border-left-color:#f59e0b; background:#fff7ed; }
+@media(max-width:900px) { .site-shell{display:block} .sidebar{position:relative;height:auto;
+  border-right:0;border-bottom:1px solid var(--line)} .hero h1{font-size:30px} }
+</style></head><body>
+<div class="site-shell"><aside class="sidebar">
+<a class="logo" href="../index.html">GLOBAL 750–600 Ma<br>PALEOMAGNETIC POLES<span class="small">Working compilation</span></a>
+<nav class="nav"><a href="../index.html">Home / overview</a><a href="../pages/pole_compilation.html">Pole compilation</a><a href="../pages/interactive_pole_map.html" class='active'>Interactive pole map</a><a href="../pages/paleolatitude.html">Paleolatitude through time</a><a href="../pages/revisions_and_additions.html">Revisions and additions</a><a href="../pole_assessments/index.html">Pole assessments</a><a href="../pages/resources.html">Resources</a></nav>
+<p class="nav-note">Scientific inputs stay in <code>data/</code>. HTML is generated output; rebuild with <code>scripts/rebuild.py</code>.</p>
+</aside><main class="content"><header class="hero"><h1>Interactive pole map</h1><p>Pole positions in an orthographic projection. Green = Grade A, blue = Grade B. Drag to rotate; scroll to zoom.</p></header><div class="container">
+<section class="card"><h2>Pole positions</h2>
+<div id="map" style="width:100%;max-width:820px;margin:0 auto"></div>
+<p class="small">Positions are paleomagnetic pole coordinates (PLAT/PLONG, 0–360°E). No plate reconstruction is applied.</p>
+</section></div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script>
+const poles=[{"code":"G750-01","block":"Laurentia","unit":"Franklin LIP (grand mean)","age":719,"lat":6.6,"lon":162.1,"color":"#16a34a"},{"code":"G750-02","block":"India-Oman (Mirbat)","unit":"Shaat dyke swarm","age":720,"lat":25.9,"lon":104.9,"color":"#2563eb"},{"code":"G750-03","block":"South China","unit":"Liantuo Fm lower member (LTM1)","age":763,"lat":20.0,"lon":148.7,"color":"#2563eb"},{"code":"G750-04","block":"South China","unit":"Nantuo Fm","age":645,"lat":9.3,"lon":165.9,"color":"#16a34a"},{"code":"G750-05","block":"Tarim","unit":"Qiaoenbrak Fm","age":675,"lat":6.3,"lon":197.5,"color":"#2563eb"},{"code":"G750-06","block":"Australia-S","unit":"Elatina Formation (mean of 4)","age":640,"lat":-49.9,"lon":344.4,"color":"#16a34a"},{"code":"G750-07","block":"Australia-S","unit":"Nuccaleena Formation","age":633,"lat":-32.3,"lon":350.8,"color":"#16a34a"},{"code":"G750-08","block":"Tarim","unit":"Lower Sugetbrak Fm","age":625,"lat":-21.1,"lon":87.4,"color":"#16a34a"},{"code":"G750-09","block":"Baltica","unit":"Egersund dykes (revised)","age":616,"lat":20.8,"lon":89.0,"color":"#2563eb"},{"code":"G750-10","block":"Baltica","unit":"Bakeevo formation","age":680,"lat":51.5,"lon":308.8,"color":"#2563eb"},{"code":"G750-11","block":"Baltica","unit":"Kurgashlya formation","age":680,"lat":59.8,"lon":334.2,"color":"#2563eb"},{"code":"G750-12","block":"Laurentia","unit":"Long Range Dykes (3-dyke mean)","age":615,"lat":-12.3,"lon":165.4,"color":"#2563eb"}];
+const W=760,H=460,R=200;
+const svg=d3.select('#map').append('svg').attr('viewBox',`0 0 ${W} ${H}`).style('max-width','100%');
+const g=svg.append('g');
+const proj=d3.geoOrthographic().translate([W/2,H/2]).scale(R).rotate([-40,-15]);
+const path=d3.geoPath(proj);
+const graticule=d3.geoGraticule10();
+const sphere={type:'Sphere'};
+g.append('path').datum(sphere).attr('d',path).attr('fill','#f8fafc').attr('stroke','#94a3b8');
+g.append('path').datum(graticule).attr('d',path).attr('fill','none').attr('stroke','#cbd5e1').attr('stroke-width',.6);
+const nodes=g.selectAll('circle').data(poles).enter().append('circle')
+  .attr('r',6).attr('fill',d=>d.color).attr('stroke','#fff').attr('stroke-width',1.2)
+  .attr('cursor','grab')
+  .on('mouseover',function(ev,d){tip.style('opacity',1).html(`<b>${d.code}</b> ${d.unit}<br>${d.block} · ${d.age} Ma<br>${d.lat.toFixed(1)}°N / ${d.lon.toFixed(1)}°E`);})
+  .on('mouseout',()=>tip.style('opacity',0));
+function render(){g.selectAll('path').attr('d',path);
+  nodes.attr('cx',d=>{const p=proj([d.lon>180?d.lon-360:d.lon,d.lat]);return p?p[0]:-100;})
+       .attr('cy',d=>{const p=proj([d.lon>180?d.lon-360:d.lon,d.lat]);return p?p[1]:-100;})
+       .attr('display',d=>{const p=proj([d.lon>180?d.lon-360:d.lon,d.lat]);
+          if(!p)return 'none';const dx=p[0]-W/2,dy=p[1]-H/2;return dx*dx+dy*dy<=R*R?'':'none';});}
+render();
+const tip=d3.select('#map').append('div').style('position','absolute')
+  .style('background','#0f172a').style('color','#fff').style('padding','8px 10px')
+  .style('border-radius','8px').style('font-size','12px').style('opacity',0).style('pointer-events','none');
+let drag=null;
+svg.on('mousedown',ev=>{drag=[ev.clientX,proj.rotate()[0],proj.rotate()[1]];});
+d3.select(window).on('mousemove',ev=>{if(!drag)return;
+  proj.rotate([drag[1]+(ev.clientX-drag[0])*.4,drag[2]]);render();})
+  .on('mouseup',()=>drag=null);
+</script></main></div></body></html>

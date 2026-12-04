@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pole compilation</title><style>
+:root { --navy:#213952; --blue:#2563eb; --light:#f8fafc; --line:#e5e7eb;
+        --muted:#64748b; --card:#fff; --chip:#eef2ff; }
+* { box-sizing:border-box; }
+body { margin:0; background:#f6f7fb; color:#0f172a;
+       font-family:Inter,"Segoe UI",Roboto,"Helvetica Neue","PingFang SC",sans-serif;
+       font-size:16px; line-height:1.45; }
+a { color:#06c; }
+code { background:#f1f5f9; padding:2px 5px; border-radius:5px;
+       font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.95em; }
+.site-shell { display:grid; grid-template-columns:280px minmax(0,1fr); min-height:100vh; }
+.sidebar { position:sticky; top:0; align-self:start; height:100vh; overflow:auto;
+           background:#fff; border-right:1px solid var(--line); padding:26px 20px; }
+.logo { display:block; text-decoration:none; color:#1e3a8a; font-weight:900;
+        letter-spacing:.02em; line-height:1.12; font-size:19px; margin-bottom:26px; }
+.nav a { display:block; color:#0f172a; text-decoration:none; border-radius:10px;
+         padding:10px 12px; font-weight:650; }
+.nav a:hover { background:#eff6ff; color:#1d4ed8; }
+.nav a.active { background:#dbeafe; color:#1d4ed8; font-weight:800; }
+.nav-note { font-size:12px; color:#64748b; margin:18px 12px 0; line-height:1.4; }
+.content { min-width:0; }
+.hero { background:#fff; padding:38px 4vw 24px; border-bottom:1px solid var(--line); }
+.hero h1 { font-size:38px; margin:0 0 12px; letter-spacing:-.03em; }
+.hero p { color:#475569; font-size:17px; max-width:900px; margin:0; }
+.container { max-width:1280px; margin:0 auto; padding:30px 4vw 70px; }
+.card { background:#fff; border-radius:18px; padding:26px; margin:22px 0;
+        box-shadow:0 8px 28px rgba(15,23,42,.07); }
+.card h2 { margin-top:0; font-size:26px; letter-spacing:-.02em; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(215px,1fr)); gap:14px; margin-top:16px; }
+.info { background:#f8fafc; border:1px solid #dbe1ea; border-radius:12px; padding:16px; }
+.label { font-weight:800; color:#334155; margin-bottom:6px; }
+.small { font-size:13px; color:var(--muted); }
+.button-row { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
+.button { display:inline-block; text-decoration:none; background:#2563eb; color:#fff;
+          font-weight:800; padding:11px 15px; border-radius:10px; }
+.button.secondary { background:#e0ecff; color:#1d4ed8; }
+.table-wrap { overflow:auto; border:1px solid #dbe1ea; border-radius:12px; }
+table { border-collapse:collapse; width:100%; font-size:13px; }
+th { background:#eef3fa; text-align:left; padding:11px 9px; position:sticky; top:0; white-space:nowrap; }
+td { padding:10px 9px; border-top:1px solid #e2e8f0; vertical-align:top; }
+td.nowrap { white-space:nowrap; }
+tr:hover { background:#f8fbff; }
+.badge { display:inline-block; padding:3px 9px; border-radius:999px; font-weight:800; font-size:12px; }
+.grade-a { background:#d6f7df; color:#085b20; }
+.grade-b { background:#dbeafe; color:#123f8c; }
+input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #cbd5e1;
+        border-radius:12px; font-size:16px; margin-bottom:14px; }
+.note-box { border-left:5px solid var(--blue); background:#eff6ff; padding:15px 18px; margin:16px 0; }
+.warn { border-left-color:#f59e0b; background:#fff7ed; }
+@media(max-width:900px) { .site-shell{display:block} .sidebar{position:relative;height:auto;
+  border-right:0;border-bottom:1px solid var(--line)} .hero h1{font-size:30px} }
+</style></head><body>
+<div class="site-shell"><aside class="sidebar">
+<a class="logo" href="../index.html">GLOBAL 750–600 Ma<br>PALEOMAGNETIC POLES<span class="small">Working compilation</span></a>
+<nav class="nav"><a href="../index.html">Home / overview</a><a href="../pages/pole_compilation.html" class='active'>Pole compilation</a><a href="../pages/interactive_pole_map.html">Interactive pole map</a><a href="../pages/paleolatitude.html">Paleolatitude through time</a><a href="../pages/revisions_and_additions.html">Revisions and additions</a><a href="../pole_assessments/index.html">Pole assessments</a><a href="../pages/resources.html">Resources</a></nav>
+<p class="nav-note">Scientific inputs stay in <code>data/</code>. HTML is generated output; rebuild with <code>scripts/rebuild.py</code>.</p>
+</aside><main class="content"><header class="hero"><h1>Pole compilation</h1><p>Searchable table of all audited poles. Click a code for its assessment note.</p></header><div class="container">
+<section class="card"><h2>Current compilation (12 poles)</h2>
+<label class="sr-only" for="q">Search</label>
+<input id="q" type="search" placeholder="Filter by block, unit, age or reference…">
+<div class="table-wrap"><table id="tbl"><thead><tr>
+<th>Code</th><th>Block</th><th>Unit</th><th>Age Ma</th><th>PLAT</th><th>PLONG</th>
+<th>A95</th><th>Q</th><th>R</th><th>Grade</th><th>Reference</th>
+</tr></thead><tbody><tr>
+<td class="nowrap"><a href="../pole_assessments/G750-01.html">G750-01</a></td>
+<td class="nowrap">Laurentia</td>
+<td class="unit">Franklin LIP (grand mean)</td>
+<td class="nowrap">719</td>
+<td class="nowrap">6.6</td>
+<td class="nowrap">162.1</td>
+<td class="nowrap">3.0</td>
+<td class="nowrap">6</td>
+<td class="nowrap">7</td>
+<td><span class="badge grade-a">A</span></td>
+<td class="ref">Denyszyn et al. (2009) Can J Earth Sci 46:689-705</td>
+</tr><tr>
+<td class="nowrap"><a href="../pole_assessments/G750-02.html">G750-02</a></td>
+<td class="nowrap">India-Oman (Mirbat)</td>
+<td class="unit">Shaat dyke swarm</td>
+<td class="nowrap">720</td>
+<td class="nowrap">25.9</td>
+<td class="nowrap">104.9</td>
+<td class="nowrap">7.2</td>
+<td class="nowrap">4</td>
+<td class="nowrap">5</td>
+<td><span class="badge grade-b">B</span></td>
+<td class="ref">Antonio et al. (2026) Gondwana Research 149:113-126</td>
+</tr><tr>
+<td class="nowrap"><a href="../pole_assessments/G750-03.html">G750-03</a></td>
+<td class="nowrap">South China</td>
+<td class="unit">Liantuo Fm lower member (LTM1)</td>
+<td class="nowrap">763</td>
+<td class="nowrap">20.0</td>
+<td class="nowrap">148.7</td>
+<td class="nowrap">10.0</td>
+<td class="nowrap">6</td>
+<td class="nowrap">6</td>
+<td><span class="badge grade-b">B</span></td>
+<td class="ref">Jing et al. (2021) Geology</td>
+</tr><tr>
+<td class="nowrap"><a href="../pole_assessments/G750-04.html">G750-04</a></td>
+<td class="nowrap">South China</td>
+<td class="unit">Nantuo Fm</td>
+<td class="nowrap">645</td>
+<td class="nowrap">9.3</td>
+<td class="nowrap">165.9</td>
+<td class="nowrap">4.3</td>
+<td class="nowrap">7</td>
+<td class="nowrap">6</td>
+<td><span class="badge grade-a">A</span></td>
+<td class="ref">Zhang et al. (2013)</td>
+</tr><tr>
+<td class="nowrap"><a href="../pole_assessments/G750-05.html">G750-05</a></td>
+<td class="nowrap">Tarim</td>
+<td class="unit">Qiaoenbrak Fm</td>
+<td class="nowrap">675</td>
+<td class="nowrap">6.3</td>
+<td class="nowrap">197.5</td>
+<td class="nowrap">8.6</td>
+<td class="nowrap">5</td>
+<td class="nowrap">6</td>
+<td><span class="badge grade-b">B</span></td>
+<td class="ref">Wen et al. (2013)</td>
+</tr><tr>
+<td class="nowrap"><a href="../pole_assessments/G750-06.html">G750-06</a></td>
+<td class="nowrap">Australia-S</td>
+<td class="unit">Elatina Formation (mean of 4)</td>
+<td class="nowrap">640</td>
+<td class="nowrap">-49.9</td>
+<td class="nowrap">344.4</td>
+<td class="nowrap">13.5</td>
+<td class="nowrap">7</td>
+<td class="nowrap">7</td>
+<td><span class="badge grade-a">A</span></td>
+<td class="ref">Working Group (2009)</td>
+</tr><tr>
+<td class="nowrap"><a href="../pole_assessments/G750-07.html">G750-07</a></td>
+<td class="nowrap">Australia-S</td>
+<td class="unit">Nuccaleena Formation</td>
+<td class="nowrap">633</td>
+<td class="nowrap">-32.3</td>
+<td class="nowrap">350.8</td>
+<td class="nowrap">3.4</td>
+<td class="nowrap">7</td>
+<td class="nowrap">6</td>
+<td><span class="badge grade-a">A</span></td>
+<td class="ref">Schmidt et al. (2009)</td>
+</tr><tr>
+<td class="nowrap"><a href="../pole_assessments/G750-08.html">G750-08</a></td>
+<td class="nowrap">Tarim</td>
+<td class="unit">Lower Sugetbrak Fm</td>
+<td class="nowrap">625</td>
+<td class="nowrap">-21.1</td>
+<td class="nowrap">87.4</td>
+<td class="nowrap">6.6</td>
+<td class="nowrap">7</td>
+<td class="nowrap">6</td>
+<td><span class="badge grade-a">A</span></td>
+<td class="ref">Wen et al. (2017)</td>
+</tr><tr>
+<td class="nowrap"><a href="../pole_assessments/G750-09.html">G750-09</a></td>
+<td class="nowrap">Baltica</td>
+<td class="unit">Egersund dykes (revised)</td>
+<td class="nowrap">616</td>
+<td class="nowrap">20.8</td>
+<td class="nowrap">89.0</td>
+<td class="nowrap">5.4</td>
+<td class="nowrap">5</td>
+<td class="nowrap">6</td>
+<td><span class="badge grade-b">B</span></td>
+<td class="ref">Xue, Domeier et al. (2026) G-cubed e2025GC012730</td>
+</tr><tr>
+<td class="nowrap"><a href="../pole_assessments/G750-10.html">G750-10</a></td>
+<td class="nowrap">Baltica</td>
+<td class="unit">Bakeevo formation</td>
+<td class="nowrap">680</td>
+<td class="nowrap">51.5</td>
+<td class="nowrap">308.8</td>
+<td class="nowrap">5.9</td>
+<td class="nowrap">—</td>
+<td class="nowrap">—</td>
+<td><span class="badge grade-b">B</span></td>
+<td class="ref">Fedorova et al. (2014)</td>
+</tr><tr>
+<td class="nowrap"><a href="../pole_assessments/G750-11.html">G750-11</a></td>
+<td class="nowrap">Baltica</td>
+<td class="unit">Kurgashlya formation</td>
+<td class="nowrap">680</td>
+<td class="nowrap">59.8</td>
+<td class="nowrap">334.2</td>
+<td class="nowrap">5.3</td>
+<td class="nowrap">—</td>
+<td class="nowrap">—</td>
+<td><span class="badge grade-b">B</span></td>
+<td class="ref">Fedorova et al. (2014)</td>
+</tr><tr>
+<td class="nowrap"><a href="../pole_assessments/G750-12.html">G750-12</a></td>
+<td class="nowrap">Laurentia</td>
+<td class="unit">Long Range Dykes (3-dyke mean)</td>
+<td class="nowrap">615</td>
+<td class="nowrap">-12.3</td>
+<td class="nowrap">165.4</td>
+<td class="nowrap">20.0</td>
+<td class="nowrap">7</td>
+<td class="nowrap">5</td>
+<td><span class="badge grade-b">B</span></td>
+<td class="ref">Murthy et al. (1992) Can J Earth Sci 29:1224-1234</td>
+</tr></tbody></table></div>
+<p class="small" id="count">Showing 12 of 12 poles.</p>
+</section></div>
+<script>
+const q=document.getElementById('q'),tb=document.querySelector('#tbl tbody'),cnt=document.getElementById('count');
+function filter(){const s=q.value.toLowerCase();let n=0;
+for(const tr of tb.rows){const hit=tr.textContent.toLowerCase().includes(s);tr.style.display=hit?'':'none';if(hit)n++;}
+cnt.textContent=`Showing ${n} of ${tb.rows.length} poles.`;}
+q.addEventListener('input',filter);
+</script></main></div></body></html>

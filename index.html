@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Global 750–600 Ma Poles — Overview</title><style>
+:root { --navy:#213952; --blue:#2563eb; --light:#f8fafc; --line:#e5e7eb;
+        --muted:#64748b; --card:#fff; --chip:#eef2ff; }
+* { box-sizing:border-box; }
+body { margin:0; background:#f6f7fb; color:#0f172a;
+       font-family:Inter,"Segoe UI",Roboto,"Helvetica Neue","PingFang SC",sans-serif;
+       font-size:16px; line-height:1.45; }
+a { color:#06c; }
+code { background:#f1f5f9; padding:2px 5px; border-radius:5px;
+       font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.95em; }
+.site-shell { display:grid; grid-template-columns:280px minmax(0,1fr); min-height:100vh; }
+.sidebar { position:sticky; top:0; align-self:start; height:100vh; overflow:auto;
+           background:#fff; border-right:1px solid var(--line); padding:26px 20px; }
+.logo { display:block; text-decoration:none; color:#1e3a8a; font-weight:900;
+        letter-spacing:.02em; line-height:1.12; font-size:19px; margin-bottom:26px; }
+.nav a { display:block; color:#0f172a; text-decoration:none; border-radius:10px;
+         padding:10px 12px; font-weight:650; }
+.nav a:hover { background:#eff6ff; color:#1d4ed8; }
+.nav a.active { background:#dbeafe; color:#1d4ed8; font-weight:800; }
+.nav-note { font-size:12px; color:#64748b; margin:18px 12px 0; line-height:1.4; }
+.content { min-width:0; }
+.hero { background:#fff; padding:38px 4vw 24px; border-bottom:1px solid var(--line); }
+.hero h1 { font-size:38px; margin:0 0 12px; letter-spacing:-.03em; }
+.hero p { color:#475569; font-size:17px; max-width:900px; margin:0; }
+.container { max-width:1280px; margin:0 auto; padding:30px 4vw 70px; }
+.card { background:#fff; border-radius:18px; padding:26px; margin:22px 0;
+        box-shadow:0 8px 28px rgba(15,23,42,.07); }
+.card h2 { margin-top:0; font-size:26px; letter-spacing:-.02em; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(215px,1fr)); gap:14px; margin-top:16px; }
+.info { background:#f8fafc; border:1px solid #dbe1ea; border-radius:12px; padding:16px; }
+.label { font-weight:800; color:#334155; margin-bottom:6px; }
+.small { font-size:13px; color:var(--muted); }
+.button-row { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
+.button { display:inline-block; text-decoration:none; background:#2563eb; color:#fff;
+          font-weight:800; padding:11px 15px; border-radius:10px; }
+.button.secondary { background:#e0ecff; color:#1d4ed8; }
+.table-wrap { overflow:auto; border:1px solid #dbe1ea; border-radius:12px; }
+table { border-collapse:collapse; width:100%; font-size:13px; }
+th { background:#eef3fa; text-align:left; padding:11px 9px; position:sticky; top:0; white-space:nowrap; }
+td { padding:10px 9px; border-top:1px solid #e2e8f0; vertical-align:top; }
+td.nowrap { white-space:nowrap; }
+tr:hover { background:#f8fbff; }
+.badge { display:inline-block; padding:3px 9px; border-radius:999px; font-weight:800; font-size:12px; }
+.grade-a { background:#d6f7df; color:#085b20; }
+.grade-b { background:#dbeafe; color:#123f8c; }
+input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #cbd5e1;
+        border-radius:12px; font-size:16px; margin-bottom:14px; }
+.note-box { border-left:5px solid var(--blue); background:#eff6ff; padding:15px 18px; margin:16px 0; }
+.warn { border-left-color:#f59e0b; background:#fff7ed; }
+@media(max-width:900px) { .site-shell{display:block} .sidebar{position:relative;height:auto;
+  border-right:0;border-bottom:1px solid var(--line)} .hero h1{font-size:30px} }
+</style></head><body>
+<div class="site-shell"><aside class="sidebar">
+<a class="logo" href="index.html">GLOBAL 750–600 Ma<br>PALEOMAGNETIC POLES<span class="small">Working compilation</span></a>
+<nav class="nav"><a href="index.html" class='active'>Home / overview</a><a href="pages/pole_compilation.html">Pole compilation</a><a href="pages/interactive_pole_map.html">Interactive pole map</a><a href="pages/paleolatitude.html">Paleolatitude through time</a><a href="pages/revisions_and_additions.html">Revisions and additions</a><a href="pole_assessments/index.html">Pole assessments</a><a href="pages/resources.html">Resources</a></nav>
+<p class="nav-note">Scientific inputs stay in <code>data/</code>. HTML is generated output; rebuild with <code>scripts/rebuild.py</code>.</p>
+</aside><main class="content"><header class="hero"><h1>Global 750–600 Ma Paleomagnetic Pole Compilation</h1><p>A database-linked working resource for Neoproterozoic (Tonian–Ediacaran) paleomagnetic poles. Built from an audited master table and two curated craton-scale compilations; every row preserves its source record and quality assessment.</p></header><div class="container">
+<section class="card"><h2>Overview</h2>
+<p>This compilation covers a 150 Myr window spanning the Sturtian and Marinoan glaciations and the "
+"rise of the Ediacaran biota — the interval most relevant to tests of true polar wander and "
+"supercontinent reconstruction. It is a <b>living, non-exhaustive</b> working database: the first "
+"release contains 12 audited poles from 6 blocks.</p>
+<div class="grid">
+  <div class="info"><div class="label">Poles</div><div class="value">12</div></div>
+  <div class="info"><div class="label">Blocks</div><div class="value">6</div></div>
+  <div class="info"><div class="label">Age window</div><div class="value">750–600 Ma</div></div>
+  <div class="info"><div class="label">Grade A / B</div><div class="value">5 / 7</div></div>
+</div>
+<div class="button-row">
+<a class="button secondary" href="pages/pole_compilation.html">Open pole compilation</a>
+<a class="button secondary" href="pages/interactive_pole_map.html">Open interactive map</a>
+<a class="button secondary" href="pages/paleolatitude.html">Open paleolatitude figure</a>
+</div></section>
+<section class="card"><h2>Block coverage</h2><div class="grid"><div class="info"><div class="label">Baltica</div><div class="value">3 poles</div></div><div class="info"><div class="label">Laurentia</div><div class="value">2 poles</div></div><div class="info"><div class="label">South China</div><div class="value">2 poles</div></div><div class="info"><div class="label">Tarim</div><div class="value">2 poles</div></div><div class="info"><div class="label">Australia-S</div><div class="value">2 poles</div></div><div class="info"><div class="label">India-Oman (Mirbat)</div><div class="value">1 poles</div></div></div></section>
+<section class="card"><h2>Data provenance</h2>
+<p>Poles are transcribed from three audited one-hand sources:</p>
+<ul>
+<li><b>User master table</b> — <code>全球板块古地磁极数据表_1300-200Ma_Q-R筛选.xlsx</code>, sheet <code>1300-541Ma_前寒武</code> (Q/R dual scoring).</li>
+<li><b>Baltica Precambrian Poles</b> — <code>seg-lab-helsinki/Baltica_Precambrian_Poles</code> (A/B/C+ workshop grades).</li>
+<li><b>Laurentia Precambrian Poles</b> — <code>swanson-hysell-group/2026_Laurentia_Precambrian_poles</code> (Nordic 71-column format with Q(7)/Rsum/Grade).</li>
+</ul>
+<p class="small">All coordinates, ages and scores come from source fields. Where a source gives no Q/R subscores, the field is marked “—” rather than invented.</p>
+</section>
+<section class="card"><h2>Quality rating</h2>
+<p><b>Grade A</b> poles satisfy the full set of reliability criteria in their source compilation. <b>Grade B</b> poles are retained as likely useful but lack one or more criteria. Q (Van der Voo 1990) and R (Meert et al. 2020) are recorded where available. A pole is not automatically comparable across compilations — check the assessment note before use.</p>
+<div class="note-box warn"><b>Window caveat.</b> Coverage is uneven. Baltica has no reliable pole between 848 Ma and 680 Ma. One pole (G750-03, Liantuo Fm lower member, 763 Ma) sits just outside the nominal 750 Ma upper bound and is retained because it anchors the Tonian–Cryogenian transition. Do not interpolate across gaps to force an APWP fit.</div>
+</section></div></main></div></body></html>

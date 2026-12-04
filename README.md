@@ -16,7 +16,7 @@ compilations.
 | `data/global_poles_750_600.csv` | Source data — 27 columns, one row per pole. **This is the only file to edit for pole data.** |
 | `scripts/seed_data.py` | Deterministic generator for the CSV from audited source records |
 | `scripts/build_gplates_assets.py` | Regenerates GPlates plate polygons and rotated-pole JSON (needs pygplates venv) |
-| `assets/` | Generated plate/pole GeoJSON and palette consumed by the interactive map |
+| `assets/` | Generated plate/pole/coastline GeoJSON and palette consumed by the interactive map |
 | `scripts/rebuild.py` | Rebuilds all HTML pages from the CSV and assets (standard library only) |
 | `pages/` | Generated: pole compilation, interactive map, paleolatitude, revisions, resources |
 | `pole_assessments/` | Generated: one assessment page per pole |
@@ -41,11 +41,15 @@ compilations.
 Each pole has a `Plate_ID`, `Plate_Name` and `Recon_age_Ma`, assigned from the
 [Li, Liu & Ernst (2023)](https://doi.org/10.1016/j.earscirev.2023.104336)
 2000–540 Ma full-plate GPlates model (supplementary scenarios 90°E and 90°W).
-The interactive map draws global plate polygons for the selected snapshot and rotates
-each pole with the finite rotation of its assigned plate ID to that same snapshot.
-Pole and plate colours are keyed to the same plate ID. Poles older than 750 Ma are
-shown at the 750 Ma snapshot because the model has no resolved continental topologies
-older than that; their reported ages remain unchanged.
+The interactive map draws global plate polygons and reconstructed continental outlines
+for the selected snapshot and rotates each pole with the finite rotation of its assigned
+plate ID to that same snapshot. Pole, plate and coastline colours are keyed to the same
+plate ID; the coastline layer can be toggled off. Drag the globe to change viewpoint,
+scroll or pinch to zoom, or use the reset / fit-poles / north-pole / south-pole buttons.
+The model's <code>Continental_outlines.shp</code> has only 58–59 valid outlines at 650–750 Ma
+and ~192 at 590–600 Ma, so gaps in early snapshots are source coverage, not rendering failures.
+Poles older than 750 Ma are shown at the 750 Ma snapshot because the model has no resolved
+continental topologies older than that; their reported ages remain unchanged.
 
 The reported-coordinate mode shows all poles at their original PLAT/PLONG with no
 plate polygons. Do not overlay reported paleomagnetic poles directly on a

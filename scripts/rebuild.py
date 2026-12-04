@@ -81,6 +81,11 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 .legend-item { display:flex; align-items:center; gap:7px; font-size:12px; color:#334155; }
 .swatch { width:13px; height:13px; border-radius:3px; display:inline-block; flex:none; border:1px solid rgba(15,23,42,.2); }
 #map { position:relative; }
+#map svg { cursor:grab; touch-action:none; }
+#map svg.dragging { cursor:grabbing; }
+.map-help { font-size:12px; color:#475569; background:#f8fafc; border:1px solid #e2e8f0;
+  border-radius:10px; padding:10px 14px; margin:12px 0 0; }
+.map-help b { color:#0f172a; }
 @media(max-width:900px) { .site-shell{display:block} .sidebar{position:relative;height:auto;
   border-right:0;border-bottom:1px solid var(--line)} .hero h1{font-size:30px} }
 """
@@ -246,15 +251,22 @@ def build_map(rows: list[dict]) -> None:
         s: json.loads((ASSETS / f"poles_{s}.json").read_text(encoding="utf-8"))
         for s in ("90E", "90W")
     }
+    coast_data = {
+        s: json.loads((ASSETS / f"coastlines_{s}.json").read_text(encoding="utf-8"))
+        for s in ("90E", "90W")
+    }
     palette = json.loads((ASSETS / "plate_palette.json").read_text(encoding="utf-8"))
     plate_js = json_for_js(plate_data)
     pole_js = json_for_js(pole_data)
+    coast_js = json_for_js(coast_data)
     palette_js = json_for_js(palette)
 
     body = hero(
         "Interactive pole map",
         "Global plate polygons and paleomagnetic poles in one reference frame. "
-        "Each pole carries the GPlates plate ID of its block; pole and plate colours match.",
+        "Global plate polygons, reconstructed continental outlines and paleomagnetic poles "
+        "in one reference frame. Each pole carries the GPlates plate ID of its block; "
+        "pole, plate and coastline colours match.",
     ) + f"""<div class="container">
 <section class="card"><h2>Plate reconstruction view</h2>
 <div class="toolbar">
@@ -265,28 +277,46 @@ def build_map(rows: list[dict]) -> None:
   <label for="age">Snapshot <input id="age" type="range" min="0" max="0" value="0"></label>
   <b id="ageLabel" class="nowrap">720 Ma</b>
 </div>
+<div class="toolbar">
+  <button id="toggleCoast" class="active">陆块边界 Coastlines</button>
+  <button id="viewReset">Reset view</button>
+  <button id="viewPoles">Fit poles</button>
+  <button id="viewNorth">North pole</button>
+  <button id="viewSouth">South pole</button>
+  <button id="zoomIn">Zoom +</button>
+  <button id="zoomOut">Zoom −</button>
+  <span id="viewLabel" class="small nowrap">center 40°E · 15°N</span>
+</div>
 <div id="map" style="width:100%;max-width:900px;margin:0 auto"></div>
+<p class="map-help"><b>操作：</b>在球面上按住鼠标左键<b>拖动</b>即可旋转到任意视角（上下左右均可）；
+<b>滚轮</b>缩放；触屏单指拖动、双指缩放。点击极点或陆块查看信息。
+按钮可复位、聚焦全部极点、直接看南北极或缩放。</p>
 <div id="legend" class="legend"></div>
 <div class="note-box"><b>Frame rule.</b> Reconstruction mode rotates each pole with the finite
 rotation of its assigned plate ID to the selected snapshot, then draws the GPlates plate polygons
 at that same age. Only poles assigned to that snapshot are shown. Reported mode shows every pole
 at its original PLAT/PLONG with no plate polygons: reported paleomagnetic coordinates are tied to
 present-day sampling sites and must not be overlaid directly on a paleogeographic reconstruction.</div>
-<div class="note-box warn"><b>Model.</b> Plate polygons and rotations come from the supplementary
-GPlates project of <a href="https://doi.org/10.1016/j.earscirev.2023.104336">Li, Liu &amp; Ernst
-(2023)</a>, <i>Earth-Science Reviews</i> 238:104336, the 2000–540 Ma full-plate model. Poles older
-than 750 Ma are clamped to the 750 Ma snapshot because the model has no resolved continental
-topologies older than that; their reported ages remain unchanged in the table.</div>
+<div class="note-box warn"><b>Model &amp; coastline coverage.</b> Plate polygons, rotations and
+continental outlines (coastlines / craton boundaries) come from the supplementary GPlates project
+of <a href="https://doi.org/10.1016/j.earscirev.2023.104336">Li, Liu &amp; Ernst (2023)</a>,
+<i>Earth-Science Reviews</i> 238:104336, the 2000–540 Ma full-plate model. The source
+<code>Continental_outlines.shp</code> has only 58–59 valid outlines at 650–750 Ma and ~192 at
+590–600 Ma: gaps in the early snapshots are real data gaps, not missing drawing. Poles older than
+750 Ma are clamped to the 750 Ma snapshot because the model has no resolved continental topologies
+older than that; their reported ages remain unchanged in the table.</div>
 </section></div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script>
 const PLATES={plate_js};
 const POLES={pole_js};
+const COASTS={coast_js};
 const PALETTE={palette_js};
 const W=860,H=520,R=228;
 const svg=d3.select('#map').append('svg').attr('viewBox',`0 0 ${{W}} ${{H}}`).style('max-width','100%');
 const g=svg.append('g');
-const base=g.append('g'), plateLayer=g.append('g'), labelLayer=g.append('g'), poleLayer=g.append('g');
+const base=g.append('g'), plateLayer=g.append('g'), coastLayer=g.append('g'),
+      labelLayer=g.append('g'), poleLayer=g.append('g');
 const proj=d3.geoOrthographic().translate([W/2,H/2]).scale(R).rotate([-40,-15]);
 const path=d3.geoPath(proj);
 const graticule=d3.geoGraticule10();
@@ -297,7 +327,7 @@ const tip=d3.select('#map').append('div').style('position','absolute')
   .style('background','#0f172a').style('color','#fff').style('padding','8px 10px')
   .style('border-radius','8px').style('font-size','12px').style('opacity',0)
   .style('pointer-events','none').style('z-index',5);
-let scenario='90W', mode='recon', ageIdx=0, dragRot=null;
+let scenario='90W', mode='recon', ageIdx=0, showCoast=true, pinch=null;
 const ages=()=>Object.keys(PLATES[scenario].ages).sort((a,b)=>parseFloat(a)-parseFloat(b));
 const curAge=()=>ages()[ageIdx];
 const lon180=l=>((l+180)%360+360)%360-180;
@@ -314,6 +344,11 @@ function activePoles(){{
 function activeFeatures(){{
   if(mode!=='recon')return [];
   const fc=PLATES[scenario].ages[curAge()];
+  return fc?fc.features:[];
+}}
+function activeCoasts(){{
+  if(mode!=='recon'||!showCoast)return [];
+  const fc=COASTS[scenario].ages[curAge()];
   return fc?fc.features:[];
 }}
 function showTip(html,ev){{
@@ -333,13 +368,24 @@ function plateHtml(f){{
   return `<b>Plate ${{p.plate_id}}</b> ${{p.plate_name||'unnamed'}}<br>`+
     `${{p.kind==='oceanic'?'Oceanic':'Continental'}} · ${{curAge()}} Ma`;
 }}
+function coastHtml(f){{
+  const p=f.properties;
+  return `<b>${{p.name||'unnamed block'}}</b><br>Plate ID <b>${{p.plate_id}}</b>`+
+    `${{p.has_pole?' · has compilation pole':''}}<br>Reconstructed coastline · ${{curAge()}} Ma`;
+}}
+function viewLabel(){{
+  const r=proj.rotate();
+  document.getElementById('viewLabel').textContent=
+    `center ${{lon180(-r[0]).toFixed(0)}}°E · ${{(-r[1]).toFixed(0)}}°N · scale ${{proj.scale().toFixed(0)}}`;
+}}
 function focus(){{
   const ps=activePoles(); if(!ps.length)return;
   let x=0,y=0,la=0;
   ps.forEach(p=>{{const c=coords(p),r=c[0]*Math.PI/180;x+=Math.cos(r);y+=Math.sin(r);la+=c[1];}});
   const lon=Math.atan2(y,x)*180/Math.PI, lat=la/ps.length;
-  proj.rotate([-lon,-lat]);
+  proj.rotate([-lon,-lat]); viewLabel();
 }}
+function setView(lon,lat,scale){{proj.rotate([-lon,-lat]); if(scale)proj.scale(scale); viewLabel(); render();}}
 function render(){{
   base.selectAll('path').attr('d',path);
   const feats=activeFeatures();
@@ -354,6 +400,18 @@ function render(){{
     .attr('stroke-width',d=>d.properties.has_pole?1.6:.6)
     .on('mouseover',(ev,d)=>showTip(plateHtml(d),ev))
     .on('mouseout',()=>tip.style('opacity',0));
+  const coasts=activeCoasts();
+  const coastPaths=coastLayer.selectAll('.coast').data(coasts,d=>
+    `${{d.properties.plate_id}}|${{d.properties.name}}|${{curAge()}}`);
+  coastPaths.exit().remove();
+  coastPaths.enter().append('path').attr('class','coast').attr('fill','none')
+    .attr('stroke-linejoin','round').attr('stroke-linecap','round')
+    .on('mouseover',(ev,d)=>showTip(coastHtml(d),ev))
+    .on('mouseout',()=>tip.style('opacity',0)).merge(coastPaths)
+    .attr('d',path)
+    .attr('stroke',d=>d.properties.color)
+    .attr('stroke-width',d=>d.properties.has_pole?1.5:1)
+    .attr('stroke-opacity',d=>d.properties.has_pole?.95:.8);
   const poleIds=new Set(POLES[scenario].poles.map(p=>p.plate_id));
   const labelData=feats.filter(f=>poleIds.has(f.properties.plate_id));
   const labels=labelLayer.selectAll('.plate-label').data(labelData,d=>d.properties.FEATURE_ID||d.properties.plate_id);
@@ -398,7 +456,7 @@ function sync(){{
   const slider=document.getElementById('age');
   slider.max=aa.length-1; slider.value=ageIdx;
   document.getElementById('ageLabel').textContent=aa[ageIdx]+' Ma';
-  render();
+  viewLabel(); render();
 }}
 function setMode(m){{
   mode=m;
@@ -418,9 +476,45 @@ document.getElementById('modeRecon').onclick=()=>setMode('recon');
 document.getElementById('modeReported').onclick=()=>setMode('reported');
 document.querySelectorAll('.scen').forEach(b=>b.onclick=()=>setScenario(b.dataset.s));
 document.getElementById('age').oninput=function(){{ageIdx=+this.value;focus();sync();}};
+document.getElementById('toggleCoast').onclick=function(){{
+  showCoast=!showCoast; this.classList.toggle('active',showCoast); render();
+}};
+document.getElementById('viewReset').onclick=()=>setView(40,-15,R);
+document.getElementById('viewPoles').onclick=()=>{{focus();render();}};
+document.getElementById('viewNorth').onclick=()=>setView(0,90,R);
+document.getElementById('viewSouth').onclick=()=>setView(0,-90,R);
+document.getElementById('zoomIn').onclick=()=>setView(-proj.rotate()[0],-proj.rotate()[1],
+  Math.min(proj.scale()*1.25,R*3));
+document.getElementById('zoomOut').onclick=()=>setView(-proj.rotate()[0],-proj.rotate()[1],
+  Math.max(proj.scale()/1.25,R*.55));
+// Wheel zoom around the globe centre; d3.pointer is not needed for a centred globe.
+svg.on('wheel',ev=>{{
+  ev.preventDefault();
+  const k=Math.exp(-ev.deltaY*.0012);
+  proj.scale(Math.max(R*.55,Math.min(R*3,proj.scale()*k)));
+  viewLabel(); render();
+}});
+// Drag: d3's ev.dx/ev.dy are *per-frame* deltas, so accumulate onto the
+// current rotation. Adding them to a frozen start rotation makes it stick.
 svg.call(d3.drag()
-  .on('start',()=>{{dragRot=proj.rotate();}})
-  .on('drag',ev=>{{proj.rotate([dragRot[0]+ev.dx*.4,dragRot[1]-ev.dy*.4]);render();}}));
+  .filter(ev=>!ev.touches||ev.touches.length<2)
+  .on('start',()=>{{svg.classed('dragging',true);tip.style('opacity',0);}})
+  .on('drag',ev=>{{const r=proj.rotate();
+    proj.rotate([r[0]+ev.dx*.4,Math.max(-90,Math.min(90,r[1]-ev.dy*.4))]);
+    viewLabel();render();}})
+  .on('end',()=>svg.classed('dragging',false)));
+// Pinch zoom on touch devices (two fingers).
+svg.on('touchstart.pinch',ev=>{{
+  if(ev.touches.length!==2)return;
+  const [a,b]=ev.touches;
+  pinch={{dist:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),scale:proj.scale()}};
+}}).on('touchmove.pinch',ev=>{{
+  if(!pinch||ev.touches.length!==2)return;
+  ev.preventDefault();
+  const [a,b]=ev.touches, d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+  proj.scale(Math.max(R*.55,Math.min(R*3,pinch.scale*d/pinch.dist)));
+  viewLabel();render();
+}}).on('touchend.pinch',()=>{{pinch=null;}});
 setScenario('90W');
 </script>"""
     write(PAGES / "interactive_pole_map.html", shell("Interactive pole map", body, "map"))
@@ -466,6 +560,7 @@ def build_revisions(rows: list[dict]) -> None:
 <li><b>2026-12-04 — primary-source correction.</b> G750-04 Nantuo age changed 645 → 636.3 ± 4.9 Ma and PLONG 165.9°E → 165.0°E against Zhang et al. (2013), J Asian Earth Sci 72:164–177, DOI 10.1016/j.jseaes.2012.11.022; the pole is the first Nantuo result to pass a strata-bound reversal test.</li>
 <li><b>Screened but not added.</b> Kaijianqiao Fm (792.9 ± 5.5 Ma) and revised Gunbarrel LIP (ca. 780 Ma, Ding et al. 2025) lie above the anchor range; Ediacaran Doushantuo poles are younger than ~600 Ma; the ca. 726 Ma Oman dykes (Swanson-Hysell et al. 2025, Geology) lack published pole coordinates in the accessible abstract and overlap the 720 Ma Shaat/Mirbat entry. The unpublished thesis variant of LTM2 (15°N/157.3°E) is noted but not entered — only the peer-reviewed Jing et al. (2015) grand mean is used.</li>
 <li><b>2026-12-04 — plate-ID map upgrade.</b> Added GPlates plate IDs to all 19 poles from the Li et al. (2023) 2000–540 Ma full-plate model (90°E/90°W scenarios). The interactive map now draws global plate polygons at the selected snapshot, colours poles and plates by the same plate ID, and rotates poles into the reconstruction frame. Poles above 750 Ma are displayed at the 750 Ma snapshot because the model has no resolved continental topologies older than that; Kitoi (G750-15) is assigned to plate 101 because Siberia is not separated at 750 Ma in this model.</li>
+<li><b>2026-12-04 — continental outlines &amp; view controls.</b> Added reconstructed coastlines / craton boundaries from the model's <code>Continental_outlines.shp</code> to the map: outlines share each plate's ID colour and carry a toggle. Fixed globe dragging (rotation now accumulates per frame instead of sticking at the start value) and added wheel/pinch zoom plus reset, fit-poles, north/south-pole and zoom buttons. Coastline coverage is sparse before 650 Ma (58–59 features) and denser at 590–600 Ma (~192); this reflects the published model, not a rendering fault.</li>
 <li><b>Ongoing.</b> The Baltica and Laurentia source repositories are monitored weekly. The 2026-12-04 check hit the GitHub anonymous API quota without changing either baseline; no pole changes were inferred from commit messages alone.</li>
 </ul>
 <div class="note-box"><b>Duplicate policy.</b> When a pole appears in more than one source, the most recent recomputation from site-level VGPs wins. The superseded entry is kept in the assessment note with its coordinates so the change is traceable.</div>
@@ -488,6 +583,7 @@ def build_resources(rows: list[dict]) -> None:
 </section>
 <section class="card"><h2>Plate reconstruction model</h2><ul>
 <li><a href="https://doi.org/10.1016/j.earscirev.2023.104336">Li, Liu &amp; Ernst (2023)</a>, Earth-Science Reviews 238:104336 — 2000–540 Ma full-plate model and GPlates supplementary files; supplies the 90°E and 90°W scenarios used by the interactive map.</li>
+<li>The same supplement's <code>Continental_outlines.shp</code> supplies reconstructed coastlines / craton boundaries. Polygons are decimated, split at the antimeridian and coloured by plate ID; only 58–59 features are valid at 650–750 Ma versus ~192 at 590–600 Ma.</li>
 <li>Pole-to-plate assignment is a modelled linkage, not a measured field. Reported paleomagnetic coordinates remain in the source table.</li>
 </ul></section>
 <section class="card"><h2>Tooling</h2>
@@ -567,7 +663,7 @@ compilations.
 | `data/global_poles_750_600.csv` | Source data — 27 columns, one row per pole. **This is the only file to edit for pole data.** |
 | `scripts/seed_data.py` | Deterministic generator for the CSV from audited source records |
 | `scripts/build_gplates_assets.py` | Regenerates GPlates plate polygons and rotated-pole JSON (needs pygplates venv) |
-| `assets/` | Generated plate/pole GeoJSON and palette consumed by the interactive map |
+| `assets/` | Generated plate/pole/coastline GeoJSON and palette consumed by the interactive map |
 | `scripts/rebuild.py` | Rebuilds all HTML pages from the CSV and assets (standard library only) |
 | `pages/` | Generated: pole compilation, interactive map, paleolatitude, revisions, resources |
 | `pole_assessments/` | Generated: one assessment page per pole |
@@ -592,11 +688,15 @@ compilations.
 Each pole has a `Plate_ID`, `Plate_Name` and `Recon_age_Ma`, assigned from the
 [Li, Liu & Ernst (2023)](https://doi.org/10.1016/j.earscirev.2023.104336)
 2000–540 Ma full-plate GPlates model (supplementary scenarios 90°E and 90°W).
-The interactive map draws global plate polygons for the selected snapshot and rotates
-each pole with the finite rotation of its assigned plate ID to that same snapshot.
-Pole and plate colours are keyed to the same plate ID. Poles older than 750 Ma are
-shown at the 750 Ma snapshot because the model has no resolved continental topologies
-older than that; their reported ages remain unchanged.
+The interactive map draws global plate polygons and reconstructed continental outlines
+for the selected snapshot and rotates each pole with the finite rotation of its assigned
+plate ID to that same snapshot. Pole, plate and coastline colours are keyed to the same
+plate ID; the coastline layer can be toggled off. Drag the globe to change viewpoint,
+scroll or pinch to zoom, or use the reset / fit-poles / north-pole / south-pole buttons.
+The model's <code>Continental_outlines.shp</code> has only 58–59 valid outlines at 650–750 Ma
+and ~192 at 590–600 Ma, so gaps in early snapshots are source coverage, not rendering failures.
+Poles older than 750 Ma are shown at the 750 Ma snapshot because the model has no resolved
+continental topologies older than that; their reported ages remain unchanged.
 
 The reported-coordinate mode shows all poles at their original PLAT/PLONG with no
 plate polygons. Do not overlay reported paleomagnetic poles directly on a

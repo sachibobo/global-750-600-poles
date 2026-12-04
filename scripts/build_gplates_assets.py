@@ -41,11 +41,73 @@ SCENARIOS = {
     "90W": ("EDRG_90W_2000-540Ma.rot", "EDRG_topology_90W_2000-540Ma.gpml",
             "EDRG_boundary_90W_2000-540Ma.gpml"),
 }
+COASTLINES = "Continental_outlines.shp"
+# Decimation and rounding keep the two coastline assets < 1.5 MB combined.
+COAST_STEP = 3
+COAST_DECIMALS = 1
 SOURCE = (
     "Li, Liu & Ernst (2023) Earth-Science Reviews 238:104336, "
     "doi:10.1016/j.earscirev.2023.104336; supplementary 2000-540 Ma "
     "full-plate GPlates project files."
 )
+
+
+def build_coastlines(rotation_model: pygplates.RotationModel, gdir: Path,
+                     ages: list[float], pole_ids: set[str]) -> dict[str, dict]:
+    """Reconstruct continental outlines to each snapshot and return compact GeoJSON.
+
+    The source shapefile is the Li et al. (2023) supplementary ``Continental_outlines.shp``
+    (coastlines / craton boundaries, digitised in present-day coordinates). Rings are
+    decimated and split at the antimeridian so d3 draws no cross-globe chords.
+    """
+    path = gdir / COASTLINES
+    if not path.exists():
+        raise FileNotFoundError(path)
+    features = pygplates.FeatureCollection(str(path))
+    by_age: dict[str, dict] = {}
+    for age in ages:
+        recs: list = []
+        pygplates.reconstruct(features, rotation_model, recs, age)
+        out_features = []
+        for rec in recs:
+            geom = rec.get_reconstructed_geometry()
+            if not isinstance(geom, pygplates.PolygonOnSphere):
+                continue
+            pts = list(geom.get_exterior_ring_points())[::COAST_STEP]
+            ll = [
+                [round(p.to_lat_lon()[1], COAST_DECIMALS),
+                 round(p.to_lat_lon()[0], COAST_DECIMALS)]
+                for p in pts
+            ]
+            if len(ll) < 3:
+                continue
+            # Split whenever consecutive longitudes jump across +/-180.
+            segments: list[list[list[float]]] = []
+            current = [ll[0]]
+            for a, b in zip(ll, ll[1:]):
+                if abs(b[0] - a[0]) > 180:
+                    if len(current) > 1:
+                        segments.append(current)
+                    current = [b]
+                else:
+                    current.append(b)
+            if len(current) > 1:
+                segments.append(current)
+            if not segments:
+                continue
+            pid = str(rec.get_feature().get_reconstruction_plate_id())
+            out_features.append({
+                "type": "Feature",
+                "properties": {
+                    "plate_id": pid,
+                    "name": rec.get_feature().get_name() or "",
+                    "color": PLATE_PALETTE.get(pid, "#64748b"),
+                    "has_pole": pid in pole_ids,
+                },
+                "geometry": {"type": "MultiLineString", "coordinates": segments},
+            })
+        by_age[f"{age:g}"] = {"type": "FeatureCollection", "features": out_features}
+    return by_age
 
 
 def load_poles() -> list[dict]:
@@ -83,6 +145,7 @@ def build_scenario(name: str, gdir: Path, poles: list[dict]) -> None:
     pole_ids = {r["Plate_ID"] for r in poles}
     ages = sorted({float(PLATE_ASSIGNMENTS[r["Code"]][2]) for r in poles})
     by_age: dict[str, dict] = {}
+    coast_by_age = build_coastlines(rotation_model, gdir, ages, pole_ids)
 
     with tempfile.TemporaryDirectory() as tmp:
         for age in ages:
@@ -134,7 +197,17 @@ def build_scenario(name: str, gdir: Path, poles: list[dict]) -> None:
                    ensure_ascii=False, separators=(",", ":")) + "\n",
         encoding="utf-8",
     )
-    print(f"{name}: {len(by_age)} snapshots, {len(pole_payload)} rotated poles")
+    (ASSETS / f"coastlines_{name}.json").write_text(
+        json.dumps({
+            "scenario": name,
+            "source": SOURCE + " Continental_outlines.shp coastline polygons.",
+            "step": COAST_STEP,
+            "ages": coast_by_age,
+        }, ensure_ascii=False, separators=(",", ":")) + "\n",
+        encoding="utf-8",
+    )
+    print(f"{name}: {len(by_age)} snapshots, {len(pole_payload)} rotated poles, "
+          f"coastline features {sum(len(v['features']) for v in coast_by_age.values())}")
 
 
 def main() -> None:

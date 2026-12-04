@@ -60,6 +60,11 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 .legend-item { display:flex; align-items:center; gap:7px; font-size:12px; color:#334155; }
 .swatch { width:13px; height:13px; border-radius:3px; display:inline-block; flex:none; border:1px solid rgba(15,23,42,.2); }
 #map { position:relative; }
+#map svg { cursor:grab; touch-action:none; }
+#map svg.dragging { cursor:grabbing; }
+.map-help { font-size:12px; color:#475569; background:#f8fafc; border:1px solid #e2e8f0;
+  border-radius:10px; padding:10px 14px; margin:12px 0 0; }
+.map-help b { color:#0f172a; }
 @media(max-width:900px) { .site-shell{display:block} .sidebar{position:relative;height:auto;
   border-right:0;border-bottom:1px solid var(--line)} .hero h1{font-size:30px} }
 </style></head><body>
@@ -75,6 +80,7 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 <li><b>2026-12-04 — primary-source correction.</b> G750-04 Nantuo age changed 645 → 636.3 ± 4.9 Ma and PLONG 165.9°E → 165.0°E against Zhang et al. (2013), J Asian Earth Sci 72:164–177, DOI 10.1016/j.jseaes.2012.11.022; the pole is the first Nantuo result to pass a strata-bound reversal test.</li>
 <li><b>Screened but not added.</b> Kaijianqiao Fm (792.9 ± 5.5 Ma) and revised Gunbarrel LIP (ca. 780 Ma, Ding et al. 2025) lie above the anchor range; Ediacaran Doushantuo poles are younger than ~600 Ma; the ca. 726 Ma Oman dykes (Swanson-Hysell et al. 2025, Geology) lack published pole coordinates in the accessible abstract and overlap the 720 Ma Shaat/Mirbat entry. The unpublished thesis variant of LTM2 (15°N/157.3°E) is noted but not entered — only the peer-reviewed Jing et al. (2015) grand mean is used.</li>
 <li><b>2026-12-04 — plate-ID map upgrade.</b> Added GPlates plate IDs to all 19 poles from the Li et al. (2023) 2000–540 Ma full-plate model (90°E/90°W scenarios). The interactive map now draws global plate polygons at the selected snapshot, colours poles and plates by the same plate ID, and rotates poles into the reconstruction frame. Poles above 750 Ma are displayed at the 750 Ma snapshot because the model has no resolved continental topologies older than that; Kitoi (G750-15) is assigned to plate 101 because Siberia is not separated at 750 Ma in this model.</li>
+<li><b>2026-12-04 — continental outlines &amp; view controls.</b> Added reconstructed coastlines / craton boundaries from the model's <code>Continental_outlines.shp</code> to the map: outlines share each plate's ID colour and carry a toggle. Fixed globe dragging (rotation now accumulates per frame instead of sticking at the start value) and added wheel/pinch zoom plus reset, fit-poles, north/south-pole and zoom buttons. Coastline coverage is sparse before 650 Ma (58–59 features) and denser at 590–600 Ma (~192); this reflects the published model, not a rendering fault.</li>
 <li><b>Ongoing.</b> The Baltica and Laurentia source repositories are monitored weekly. The 2026-12-04 check hit the GitHub anonymous API quota without changing either baseline; no pole changes were inferred from commit messages alone.</li>
 </ul>
 <div class="note-box"><b>Duplicate policy.</b> When a pole appears in more than one source, the most recent recomputation from site-level VGPs wins. The superseded entry is kept in the assessment note with its coordinates so the change is traceable.</div>

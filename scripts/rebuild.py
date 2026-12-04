@@ -522,9 +522,19 @@ setScenario('90W');
 
 def build_paleolat(rows: list[dict]) -> None:
     pts = sorted(
-        [(float(r["Age_Ma"]), float(r["PLAT"]), r["Code"], r["Block"], r["Grade"]) for r in rows],
+        [(float(r["Age_Ma"]), float(r["PLAT"]), r["Code"], r["Block"], r["Grade"],
+          r["Plate_ID"], r["Plate_Name"], r["Window_role"]) for r in rows],
         key=lambda x: -x[0],
     )
+    palette = json.loads((ASSETS / "plate_palette.json").read_text(encoding="utf-8"))
+    blocks = sorted({p[3] for p in pts})
+    controls = []
+    for block in blocks:
+        count = sum(p[3] == block for p in pts)
+        controls.append(
+            f'<label class="block-filter"><input type="checkbox" value="{esc(block)}" checked> '
+            f'<span>{esc(block)}</span> <small>({count})</small></label>'
+        )
     W, H = 900, 420
     x0, x1, y0, y1 = 70, W - 30, 30, H - 55
     agemin, agemax = 580, 770
@@ -539,15 +549,64 @@ def build_paleolat(rows: list[dict]) -> None:
     for age in (590, 620, 650, 680, 710, 740, 770):
         x = sx(age)
         svg.append(f'<text x="{x:.1f}" y="{H-32}" text-anchor="middle" font-size="11" fill="#64748b">{age}</text>')
-    for age, plat, code, block, grade in pts:
-        color = "#16a34a" if grade == "A" else "#2563eb"
-        x, y = sx(age), sy(plat)
-        svg.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="{color}" stroke="#fff"><title>{code} {block} {age} Ma: {plat} deg</title></circle>')
-    svg.append('</svg>')
-    body = hero("Paleolatitude through time", "Pole latitude (PLAT) versus nominal age. Green = Grade A, blue = Grade B. Pole latitude is not sample-site paleolatitude; convert with the sampling coordinates before making that claim.") + f"""<div class="container"><section class="card">
-<h2>Pole latitude vs age ({len(rows)} poles)</h2>{''.join(svg)}
+    svg.append('<g id="polePoints"></g></svg>')
+    point_js = [
+        f'{{"age":{age},"plat":{plat},"code":{json_for_js(code)},"block":{json_for_js(block)},'
+        f'"grade":{json_for_js(grade)},"plate_id":{json_for_js(plate_id)},'
+        f'"plate_name":{json_for_js(plate_name)},"role":{json_for_js(role)}}}'
+        for age, plat, code, block, grade, plate_id, plate_name, role in pts
+    ]
+    legend = "".join(
+        f'<span class="legend-item"><i style="background:{palette.get(pid, "#64748b")}"></i>'
+        f'{esc(block)}</span>'
+        for block in blocks
+        for pid in [next(p[5] for p in pts if p[3] == block)]
+    )
+    body = hero("Paleolatitude through time", "Pole latitude (PLAT) versus nominal age, selectable by block. Colours follow the GPlates plate IDs; Grade A points are solid and Grade B points are hollow.") + f"""<div class="container"><section class="card">
+<h2>Pole latitude vs age (<span id="visibleCount">{len(rows)}</span> / {len(rows)} poles)</h2>
+<div class="toolbar"><button id="selectAllBlocks">Select all</button><button id="clearBlocks">Clear</button><span class="small">Choose one or more blocks:</span></div>
+<div class="block-filters">{''.join(controls)}</div>
+{''.join(svg)}
+<div class="legend">{legend}<span class="legend-item"><i class="grade-a"></i>Grade A</span><span class="legend-item"><i class="grade-b"></i>Grade B</span></div>
+<p class="small">Hover over a point for its code, block, age, pole latitude and window role.</p>
 <div class="note-box warn">Pole latitude ≠ site latitude. For a site at (λs, φs), the predicted inclination is tan I = 2 tan λp where λp is the <i>site</i> paleolatitude — compute it from the pole and site coordinates, do not read it off this plot. Points outside 600–750 Ma are boundary anchors, tagged in the compilation table.</div>
-</section></div>"""
+</section></div>
+<style>
+.block-filters{{display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0 18px;}}
+.block-filter{{display:inline-flex;align-items:center;gap:5px;font-size:13px;cursor:pointer;}}
+.block-filter small{{color:#64748b;}}
+.legend-item i.grade-a{{border:2px solid #334155;}}
+.legend-item i.grade-b{{background:#fff!important;border:2px solid #334155;}}
+</style>
+<script>
+const PALEOLAT_POINTS=[{','.join(point_js)}];
+const PALEOLAT_PALETTE={json_for_js(palette)};
+const NS='http://www.w3.org/2000/svg';
+const pointLayer=document.getElementById('polePoints');
+const W=900,H=420,x0=70,x1=870,y0=30,y1=365,agemin=580,agemax=770;
+const sx=a=>x0+(agemax-a)/(agemax-agemin)*(x1-x0);
+const sy=l=>y0+(90-l)/180*(y1-y0);
+const nodes=PALEOLAT_POINTS.map(p=>{{
+  const c=document.createElementNS(NS,'circle');
+  const color=PALEOLAT_PALETTE[p.plate_id]||'#64748b';
+  c.setAttribute('cx',sx(p.age).toFixed(1));c.setAttribute('cy',sy(p.plat).toFixed(1));
+  c.setAttribute('r','5.5');c.setAttribute('fill',p.grade==='A'?color:'#fff');
+  c.setAttribute('stroke',color);c.setAttribute('stroke-width','2');c.setAttribute('cursor','help');
+  const title=document.createElementNS(NS,'title');
+  title.textContent=`${{p.code}} · ${{p.block}} · ${{p.age}} Ma · PLAT ${{p.plat}}° · Grade ${{p.grade}} · ${{p.role}}`;
+  c.appendChild(title);c.addEventListener('mouseenter',()=>c.setAttribute('r','7.5'));
+  c.addEventListener('mouseleave',()=>c.setAttribute('r','5.5'));
+  pointLayer.appendChild(c);return {{p,c}};
+}});
+function updatePaleolat(){{
+  const selected=new Set([...document.querySelectorAll('.block-filter input:checked')].map(x=>x.value));
+  let n=0;nodes.forEach(({{p,c}})=>{{const show=selected.has(p.block);c.style.display=show?'':'none';if(show)n++;}});
+  document.getElementById('visibleCount').textContent=n;
+}}
+document.querySelectorAll('.block-filter input').forEach(x=>x.addEventListener('change',updatePaleolat));
+document.getElementById('selectAllBlocks').onclick=()=>{{document.querySelectorAll('.block-filter input').forEach(x=>x.checked=true);updatePaleolat();}};
+document.getElementById('clearBlocks').onclick=()=>{{document.querySelectorAll('.block-filter input').forEach(x=>x.checked=false);updatePaleolat();}};
+</script>"""
     write(PAGES / "paleolatitude.html", shell("Paleolatitude", body, "paleolat"))
 
 

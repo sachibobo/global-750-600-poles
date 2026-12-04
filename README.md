@@ -6,14 +6,14 @@ and [Laurentia Precambrian Poles](https://swanson-hysell-group.github.io/2026_La
 compilations.
 
 **Live site:** https://sachibobo.github.io/global-750-600-poles/
-**Status:** first release, 12 audited poles from 6 blocks, non-exhaustive.
-**Age window:** 750–600 Ma (Sturtian through Ediacaran).
+**Status:** audited working compilation, 19 poles from 10 blocks, non-exhaustive.
+**Core window:** 750–600 Ma (Sturtian through Ediacaran); boundary anchors extend it to 762–590 Ma and are tagged in `Window_role`.
 
 ## Structure
 
 | Path | Contents |
 |---|---|
-| `data/global_poles_750_600.csv` | Source data — 23 columns, one row per pole. **This is the only file to edit.** |
+| `data/global_poles_750_600.csv` | Source data — 24 columns, one row per pole. **This is the only file to edit.** |
 | `scripts/seed_data.py` | Deterministic generator for the CSV from audited source records |
 | `scripts/rebuild.py` | Rebuilds all HTML pages from the CSV |
 | `pages/` | Generated: pole compilation, interactive map, paleolatitude, revisions, resources |
@@ -46,6 +46,7 @@ Coordinates, ages and scores come from source fields; no value is invented.
 
 - **Non-exhaustive.** This is a working skeleton, not a complete global compilation.
 - **Uneven coverage.** Baltica has no reliable pole between 848 and 680 Ma; do not interpolate.
-- **Nominal window.** G750-03 (Liantuo Fm lower member) is 763 Ma, just outside the 750 Ma upper bound; it is retained deliberately as the Tonian–Cryogenian anchor.
+- **Nominal window.** Seven poles are tagged `lower anchor` (590–592 Ma) or `upper anchor` (751–762 Ma) and lie outside the 750–600 Ma core; they are not blended into the core.
+- **LTM2.** G750-13 (720 Ma upper Liantuo) is inside the core but has no Nordic A grade and no Q/R subscores in the source; Q/R are left as “—”.
 - **Pole latitude ≠ site paleolatitude.** Convert with sampling coordinates before use.
 - **Cross-block TPW tests** require rotating each block into a common reference frame first.

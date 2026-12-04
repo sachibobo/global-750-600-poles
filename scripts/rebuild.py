@@ -82,8 +82,8 @@ def load() -> list[dict]:
     with CSV.open(encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
     for r in rows:
-        assert len(r) == 23 and None not in r, f"column misalignment: {r.get('Code')}"
-        assert 600 <= float(r["Age_Ma"]) <= 765, f"age outside window: {r['Code']}"
+        assert len(r) == 24 and None not in r, f"column misalignment: {r.get('Code')}"
+        assert 580 <= float(r["Age_Ma"]) <= 770, f"age outside window+anchors: {r['Code']}"
     return rows
 
 
@@ -111,7 +111,7 @@ def shell(title: str, body: str, active: str = "") -> str:
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><style>{CSS}</style></head><body>
 <div class="site-shell"><aside class="sidebar">
-<a class="logo" href="{prefix}index.html">GLOBAL 750–600 Ma<br>PALEOMAGNETIC POLES<span class="small">Working compilation</span></a>
+<a class="logo" href="{prefix}index.html">GLOBAL 750–600 Ma<br>PALEOMAGNETIC POLES<span class="small">Core window + boundary anchors</span></a>
 <nav class="nav">{links}</nav>
 <p class="nav-note">Scientific inputs stay in <code>data/</code>. HTML is generated output; rebuild with <code>scripts/rebuild.py</code>.</p>
 </aside><main class="content">{body}</main></div></body></html>
@@ -147,14 +147,16 @@ def build_index(rows: list[dict]) -> None:
         "its source record and quality assessment.",
     ) + f"""<div class="container">
 <section class="card"><h2>Overview</h2>
-<p>This compilation covers a 150 Myr window spanning the Sturtian and Marinoan glaciations and the "
-"rise of the Ediacaran biota — the interval most relevant to tests of true polar wander and "
-"supercontinent reconstruction. It is a <b>living, non-exhaustive</b> working database: the first "
-"release contains {len(rows)} audited poles from {len(blocks)} blocks.</p>
+<p>This compilation covers a nominal 150 Myr window spanning the Sturtian and Marinoan glaciations "
+"and the rise of the Ediacaran biota — the interval most relevant to tests of true polar wander and "
+"supercontinent reconstruction. It is a <b>living, non-exhaustive</b> working database: the current "
+"release contains {len(rows)} audited poles from {len(blocks)} blocks, including explicitly labelled "
+"boundary anchors at the Tonian and Ediacaran ends.</p>
 <div class="grid">
   <div class="info"><div class="label">Poles</div><div class="value">{len(rows)}</div></div>
   <div class="info"><div class="label">Blocks</div><div class="value">{len(blocks)}</div></div>
-  <div class="info"><div class="label">Age window</div><div class="value">750–600 Ma</div></div>
+  <div class="info"><div class="label">Core window</div><div class="value">750–600 Ma</div></div>
+  <div class="info"><div class="label">With anchors</div><div class="value">762–590 Ma</div></div>
   <div class="info"><div class="label">Grade A / B</div><div class="value">{grades['A']} / {grades['B']}</div></div>
 </div>
 <div class="button-row">
@@ -174,7 +176,7 @@ def build_index(rows: list[dict]) -> None:
 </section>
 <section class="card"><h2>Quality rating</h2>
 <p><b>Grade A</b> poles satisfy the full set of reliability criteria in their source compilation. <b>Grade B</b> poles are retained as likely useful but lack one or more criteria. Q (Van der Voo 1990) and R (Meert et al. 2020) are recorded where available. A pole is not automatically comparable across compilations — check the assessment note before use.</p>
-<div class="note-box warn"><b>Window caveat.</b> Coverage is uneven. Baltica has no reliable pole between 848 Ma and 680 Ma. One pole (G750-03, Liantuo Fm lower member, 763 Ma) sits just outside the nominal 750 Ma upper bound and is retained because it anchors the Tonian–Cryogenian transition. Do not interpolate across gaps to force an APWP fit.</div>
+<div class="note-box warn"><b>Window caveat.</b> Coverage is uneven. Baltica has no reliable pole between 848 Ma and 680 Ma. Seven poles carry an explicit <code>Window_role</code> of <i>upper</i> or <i>lower anchor</i> and lie outside the nominal 750–600 Ma core (590–592 Ma and 751–762 Ma); they are tagged, not blended into the core. The 720 Ma LTM2 pole (G750-13) is inside the core but has no Nordic A grade and no Q/R subscores in the source. Do not interpolate across gaps to force an APWP fit.</div>
 </section></div>"""
     write(ROOT / "index.html", shell("Global 750–600 Ma Poles — Overview", body, "home"))
 
@@ -194,6 +196,7 @@ def build_compilation(rows: list[dict]) -> None:
 <td class="nowrap">{esc(r['Q'])}</td>
 <td class="nowrap">{esc(r['R'])}</td>
 <td>{grade_badge(r['Grade'])}</td>
+<td class="nowrap">{esc(r['Window_role'])}</td>
 <td class="ref">{esc(r['Reference'])}</td>
 </tr>""")
     body = hero("Pole compilation", "Searchable table of all audited poles. Click a code for its assessment note.") + f"""<div class="container">
@@ -202,7 +205,7 @@ def build_compilation(rows: list[dict]) -> None:
 <input id="q" type="search" placeholder="Filter by block, unit, age or reference…">
 <div class="table-wrap"><table id="tbl"><thead><tr>
 <th>Code</th><th>Block</th><th>Unit</th><th>Age Ma</th><th>PLAT</th><th>PLONG</th>
-<th>A95</th><th>Q</th><th>R</th><th>Grade</th><th>Reference</th>
+<th>A95</th><th>Q</th><th>R</th><th>Grade</th><th>Window role</th><th>Reference</th>
 </tr></thead><tbody>{''.join(trs)}</tbody></table></div>
 <p class="small" id="count">Showing {len(rows)} of {len(rows)} poles.</p>
 </section></div>
@@ -224,7 +227,8 @@ def build_map(rows: list[dict]) -> None:
         color = "#16a34a" if r["Grade"] == "A" else "#2563eb"
         pts.append(
             f'{{"code":"{esc(r["Code"])}","block":"{esc(r["Block"])}","unit":"{esc(r["Unit"])}",'
-            f'"age":{r["Age_Ma"]},"lat":{plat},"lon":{plon},"color":"{color}"}}'
+            f'"age":{r["Age_Ma"]},"lat":{plat},"lon":{plon},"color":"{color}",'
+            f'"role":"{esc(r["Window_role"])}"}}'
         )
     data = "[" + ",".join(pts) + "]"
     body = hero("Interactive pole map", "Pole positions in an orthographic projection. Green = Grade A, blue = Grade B. Drag to rotate; scroll to zoom.") + f"""<div class="container">
@@ -247,7 +251,7 @@ g.append('path').datum(graticule).attr('d',path).attr('fill','none').attr('strok
 const nodes=g.selectAll('circle').data(poles).enter().append('circle')
   .attr('r',6).attr('fill',d=>d.color).attr('stroke','#fff').attr('stroke-width',1.2)
   .attr('cursor','grab')
-  .on('mouseover',function(ev,d){{tip.style('opacity',1).html(`<b>${{d.code}}</b> ${{d.unit}}<br>${{d.block}} · ${{d.age}} Ma<br>${{d.lat.toFixed(1)}}°N / ${{d.lon.toFixed(1)}}°E`);}})
+  .on('mouseover',function(ev,d){{tip.style('opacity',1).html(`<b>${{d.code}}</b> ${{d.unit}}<br>${{d.block}} · ${{d.age}} Ma · ${{d.role}}<br>${{d.lat.toFixed(1)}}°N / ${{d.lon.toFixed(1)}}°E`);}})
   .on('mouseout',()=>tip.style('opacity',0));
 function render(){{g.selectAll('path').attr('d',path);
   nodes.attr('cx',d=>{{const p=proj([d.lon>180?d.lon-360:d.lon,d.lat]);return p?p[0]:-100;}})
@@ -274,7 +278,7 @@ def build_paleolat(rows: list[dict]) -> None:
     )
     W, H = 900, 420
     x0, x1, y0, y1 = 70, W - 30, 30, H - 55
-    agemin, agemax = 600, 750
+    agemin, agemax = 580, 770
     def sx(a): return x0 + (agemax - a) / (agemax - agemin) * (x1 - x0)
     def sy(l): return y0 + (90 - l) / 180 * (y1 - y0)
     svg = [f'<svg viewBox="0 0 {W} {H}" style="max-width:100%">']
@@ -283,7 +287,7 @@ def build_paleolat(rows: list[dict]) -> None:
         y = sy(lat)
         svg.append(f'<line x1="{x0}" y1="{y:.1f}" x2="{x1}" y2="{y:.1f}" stroke="#e2e8f0"/>')
         svg.append(f'<text x="{x0-8}" y="{y+4:.1f}" text-anchor="end" font-size="11" fill="#64748b">{lat}</text>')
-    for age in (600, 650, 700, 750):
+    for age in (590, 620, 650, 680, 710, 740, 770):
         x = sx(age)
         svg.append(f'<text x="{x:.1f}" y="{H-32}" text-anchor="middle" font-size="11" fill="#64748b">{age}</text>')
     for age, plat, code, block, grade in pts:
@@ -293,7 +297,7 @@ def build_paleolat(rows: list[dict]) -> None:
     svg.append('</svg>')
     body = hero("Paleolatitude through time", "Pole latitude (PLAT) versus nominal age. Green = Grade A, blue = Grade B. Pole latitude is not sample-site paleolatitude; convert with the sampling coordinates before making that claim.") + f"""<div class="container"><section class="card">
 <h2>Pole latitude vs age ({len(rows)} poles)</h2>{''.join(svg)}
-<div class="note-box warn">Pole latitude ≠ site latitude. For a site at (λs, φs), the predicted inclination is tan I = 2 tan λp where λp is the <i>site</i> paleolatitude — compute it from the pole and site coordinates, do not read it off this plot.</div>
+<div class="note-box warn">Pole latitude ≠ site latitude. For a site at (λs, φs), the predicted inclination is tan I = 2 tan λp where λp is the <i>site</i> paleolatitude — compute it from the pole and site coordinates, do not read it off this plot. Points outside 600–750 Ma are boundary anchors, tagged in the compilation table.</div>
 </section></div>"""
     write(PAGES / "paleolatitude.html", shell("Paleolatitude", body, "paleolat"))
 
@@ -301,8 +305,12 @@ def build_paleolat(rows: list[dict]) -> None:
 def build_revisions(rows: list[dict]) -> None:
     body = hero("Revisions and additions", "Chronological record of source-database changes incorporated into this compilation.") + """<div class="container"><section class="card"><h2>Change log</h2>
 <ul>
-<li><b>2026-12-04 — initial release.</b> 12 poles, 6 blocks, 750–600 Ma. Sources: user master table (9 poles), Baltica DB (3), Laurentia DB (2); duplicates merged (Egersund revised pole supersedes Walderhaug 2007; Franklin grand mean reconciled with master table).</li>
-<li><b>Ongoing.</b> The Baltica and Laurentia source repositories are monitored weekly. New or revised poles are evaluated against the Q/R criteria before incorporation.</li>
+<li><b>2026-12-04 — initial release.</b> 12 poles, 6 blocks, 750–600 Ma. Sources: user master table, Baltica DB, Laurentia DB; duplicates merged (Egersund revised pole supersedes Walderhaug 2007; Franklin grand mean reconciled with master table).</li>
+<li><b>2026-12-04 — data audit and top-up.</b> Added G750-13 (Liantuo Fm upper member / LTM2, 13.2°N/155.2°E, A95 5.3°, 720 Ma; Jing et al. 2015, DOI 10.1016/j.precamres.2015.07.007). Master table had excluded it because Evans et al. (2021) gave it no Nordic A grade; Q/R remain unscored rather than invented.</li>
+<li><b>2026-12-04 — boundary anchors.</b> Added six poles already present in the master table but dropped by the strict 600–750 filter: G750-14 Malani (762 Ma), G750-15 Kitoi (758 Ma), G750-16 Mundine Well (755 Ma), G750-17 Chuar Group (751 Ma), G750-18 Bunyeroo (590 Ma), G750-19 Bull Arm (592 Ma). All carry an explicit <code>Window_role</code>; G750-03 LTM1 is re-tagged as an upper anchor and harmonised to the master-table 760 Ma.</li>
+<li><b>2026-12-04 — primary-source correction.</b> G750-04 Nantuo age changed 645 → 636.3 ± 4.9 Ma and PLONG 165.9°E → 165.0°E against Zhang et al. (2013), J Asian Earth Sci 72:164–177, DOI 10.1016/j.jseaes.2012.11.022; the pole is the first Nantuo result to pass a strata-bound reversal test.</li>
+<li><b>Screened but not added.</b> Kaijianqiao Fm (792.9 ± 5.5 Ma) and revised Gunbarrel LIP (ca. 780 Ma, Ding et al. 2025) lie above the anchor range; Ediacaran Doushantuo poles are younger than ~600 Ma; the ca. 726 Ma Oman dykes (Swanson-Hysell et al. 2025, Geology) lack published pole coordinates in the accessible abstract and overlap the 720 Ma Shaat/Mirbat entry. The unpublished thesis variant of LTM2 (15°N/157.3°E) is noted but not entered — only the peer-reviewed Jing et al. (2015) grand mean is used.</li>
+<li><b>Ongoing.</b> The Baltica and Laurentia source repositories are monitored weekly. The 2026-12-04 check hit the GitHub anonymous API quota without changing either baseline; no pole changes were inferred from commit messages alone.</li>
 </ul>
 <div class="note-box"><b>Duplicate policy.</b> When a pole appears in more than one source, the most recent recomputation from site-level VGPs wins. The superseded entry is kept in the assessment note with its coordinates so the change is traceable.</div>
 </section></div>"""
@@ -323,7 +331,7 @@ def build_resources(rows: list[dict]) -> None:
 <p class="small">These frameworks are not interchangeable. A Nordic A pole is not automatically Q=7; always read the assessment note.</p>
 </section>
 <section class="card"><h2>Tooling</h2>
-<p>Source data: <code>data/global_poles_750_600.csv</code> (UTF-8, comma-delimited, 23 columns). Regenerate all pages with <code>python3 scripts/rebuild.py</code>. Regenerate the CSV from audited records with <code>python3 scripts/seed_data.py</code>.</p>
+<p>Source data: <code>data/global_poles_750_600.csv</code> (UTF-8, comma-delimited, 24 columns). Regenerate all pages with <code>python3 scripts/rebuild.py</code>. Regenerate the CSV from audited records with <code>python3 scripts/seed_data.py</code>.</p>
 </section></div>"""
     write(PAGES / "resources.html", shell("Resources", body, "resources"))
 
@@ -352,7 +360,8 @@ def build_assessments(rows: list[dict]) -> None:
             ("A95 (°)", r["A95"]),
             ("dp / dm (°)", f'{r["dp"] or "—"} / {r["dm"] or "—"}'),
             ("Q (Van der Voo)", r["Q"]), ("R (Meert et al.)", r["R"]),
-            ("Grade", r["Grade"]), ("Reference", r["Reference"]),
+            ("Grade", r["Grade"]), ("Window role", r["Window_role"]),
+            ("Reference", r["Reference"]),
             ("DOI", r["DOI"] or "—"), ("Source database", r["Source_database"]),
             ("Source record", r["Source_record"]),
         ]
@@ -382,14 +391,15 @@ A database-linked working resource for Neoproterozoic paleomagnetic poles, model
 and [Laurentia Precambrian Poles](https://swanson-hysell-group.github.io/2026_Laurentia_Precambrian_poles/)
 compilations.
 
-**Status:** first release, {len(rows)} audited poles from {len(blocks)} blocks, non-exhaustive.
-**Age window:** 750–600 Ma (Sturtian through Ediacaran).
+**Live site:** https://sachibobo.github.io/global-750-600-poles/
+**Status:** audited working compilation, {len(rows)} poles from {len(blocks)} blocks, non-exhaustive.
+**Core window:** 750–600 Ma (Sturtian through Ediacaran); boundary anchors extend it to 762–590 Ma and are tagged in `Window_role`.
 
 ## Structure
 
 | Path | Contents |
 |---|---|
-| `data/global_poles_750_600.csv` | Source data — 23 columns, one row per pole. **This is the only file to edit.** |
+| `data/global_poles_750_600.csv` | Source data — 24 columns, one row per pole. **This is the only file to edit.** |
 | `scripts/seed_data.py` | Deterministic generator for the CSV from audited source records |
 | `scripts/rebuild.py` | Rebuilds all HTML pages from the CSV |
 | `pages/` | Generated: pole compilation, interactive map, paleolatitude, revisions, resources |
@@ -422,7 +432,8 @@ Coordinates, ages and scores come from source fields; no value is invented.
 
 - **Non-exhaustive.** This is a working skeleton, not a complete global compilation.
 - **Uneven coverage.** Baltica has no reliable pole between 848 and 680 Ma; do not interpolate.
-- **Nominal window.** G750-03 (Liantuo Fm lower member) is 763 Ma, just outside the 750 Ma upper bound; it is retained deliberately as the Tonian–Cryogenian anchor.
+- **Nominal window.** Seven poles are tagged `lower anchor` (590–592 Ma) or `upper anchor` (751–762 Ma) and lie outside the 750–600 Ma core; they are not blended into the core.
+- **LTM2.** G750-13 (720 Ma upper Liantuo) is inside the core but has no Nordic A grade and no Q/R subscores in the source; Q/R are left as “—”.
 - **Pole latitude ≠ site paleolatitude.** Convert with sampling coordinates before use.
 - **Cross-block TPW tests** require rotating each block into a common reference frame first.
 """

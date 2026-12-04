@@ -19,9 +19,22 @@ from pathlib import Path
 HEADER = [
     "Code", "Block", "Unit", "Component",
     "SLAT", "SLONG", "PLAT", "PLONG", "A95", "dp", "dm",
-    "Q", "R", "Grade", "Age_Ma", "Age_min", "Age_max", "Age_basis",
+    "Q", "R", "Grade", "Window_role", "Age_Ma", "Age_min", "Age_max", "Age_basis",
     "Reference", "DOI", "Source_database", "Source_record", "Notes",
 ]
+
+# Poles outside the nominal 600–750 Ma window are retained as explicit
+# boundary anchors so that the Tonian–Cryogenian and Ediacaran ends of the
+# path are not artificially truncated. Never blur them into the core window.
+ROLE_OVERRIDES = {
+    "G750-03": "upper anchor",  # 760 Ma, lower Liantuo member
+    "G750-14": "upper anchor",  # 762 Ma, Malani
+    "G750-15": "upper anchor",  # 758 Ma, Kitoi
+    "G750-16": "upper anchor",  # 755 Ma, Mundine Well
+    "G750-17": "upper anchor",  # 751 Ma, Chuar Group
+    "G750-18": "lower anchor",  # 590 Ma, Bunyeroo
+    "G750-19": "lower anchor",  # 592 Ma, Bull Arm
+}
 
 # Each row is a dict keyed by HEADER names. Empty string = not reported.
 POLES = [
@@ -55,24 +68,25 @@ POLES = [
         Component="ChRT sandstone; 12 sites/128 samples; fold+reversal positive",
         SLAT="30.8", SLONG="110.9", PLAT="20.0", PLONG="148.7", A95="10.0",
         dp="8.7", dm="10.0", Q="6", R="6", Grade="B",
-        Age_Ma="763", Age_min="", Age_max="",
-        Age_basis="Tuff U-Pb 763+/-10 / 770+/-6 / 767+/-3 Ma; upper member top 748+/-12 Ma",
-        Reference="Jing et al. (2021) Geology", DOI="",
+        Age_Ma="760", Age_min="750", Age_max="770",
+        Age_basis="Tuff U-Pb 763+/-10 / 770+/-6 / 767+/-3 Ma; upper member top 748+/-12 Ma; ca. 760 Ma assigned in master table and Jing et al. 2021",
+        Reference="Jing et al. (2021) Geology 49(4):463-467", DOI="10.1130/G47807.1",
         Source_database="User master table",
-        Source_record="1300-541Ma sheet, Liantuo Fm lower member LTM1",
-        Notes="A95 = dm; no significant inclination shallowing from AMS (Jing 2016); combined with Jing 2015 upper member for fold test",
+        Source_record="1300-541Ma sheet, Liantuo Fm lower member LTM1 (row 63)",
+        Notes="Upper boundary anchor. A95 = dm; no significant inclination shallowing from AMS (Jing 2016); combined with Jing 2015 upper member for fold test. Age harmonised to master-table 760 Ma (previous 763 Ma retained in age basis).",
     ),
     dict(
         Code="G750-04", Block="South China", Unit="Nantuo Fm",
         Component="ChRT",
-        SLAT="28.5", SLONG="109.8", PLAT="9.3", PLONG="165.9", A95="4.3",
+        SLAT="28.5", SLONG="109.8", PLAT="9.3", PLONG="165.0", A95="4.3",
         dp="", dm="", Q="7", R="6", Grade="A",
-        Age_Ma="645", Age_min="636", Age_max="654",
-        Age_basis="Nantuo Fm diamictite; Marinoan deglaciation",
-        Reference="Zhang et al. (2013)", DOI="",
-        Source_database="User master table",
-        Source_record="1300-541Ma sheet, Nantuo Fm",
-        Notes="Q4/R4 = f",
+        Age_Ma="636.3", Age_min="631.4", Age_max="641.2",
+        Age_basis="Guzhang/Long'e sections; 636.3 +/- 4.9 Ma (Zhang et al. 2013 primary paper)",
+        Reference="Zhang, Evans, Li, Wu, Jiang, Dong, Zhao, Raub & Yang (2013) J Asian Earth Sci 72:164-177",
+        DOI="10.1016/j.jseaes.2012.11.022",
+        Source_database="User master table + primary paper",
+        Source_record="1300-541Ma sheet, Nantuo Fm (row 35); DOI/age/PLONG corrected against primary abstract",
+        Notes="First Nantuo pole to pass a strata-bound reversal test. Master table rounded age to 645 Ma and PLONG to 165.9E; primary paper reports 636.3 +/- 4.9 Ma and 9.3N/165.0E, A95=4.3. Q4/R4 = f.",
     ),
     dict(
         Code="G750-05", Block="Tarim", Unit="Qiaoenbrak Fm",
@@ -171,6 +185,93 @@ POLES = [
         Source_record="nordic_summaries_combined.csv: Long Range Dykes; MagIC 20949",
         Notes="Replaces prior compilation value 19N/355.3E; recomputed from site VGPs in Swanson-Hysell et al. 2026; A95 20 deg -- downweight",
     ),
+    dict(
+        Code="G750-13", Block="South China", Unit="Liantuo Fm upper member (LTM2)",
+        Component="ChRT sandstone; high-T H component up to 690 C; 5 polarity chrons; fold + reversal positive",
+        SLAT="", SLONG="", PLAT="13.2", PLONG="155.2", A95="5.3",
+        dp="4.5", dm="5.8", Q="—", R="—", Grade="B",
+        Age_Ma="720", Age_min="", Age_max="",
+        Age_basis="SIMS U-Pb detrital zircons 780-714 Ma; 720 Ma assigned to the H component by Jing et al. 2015",
+        Reference="Jing, Yang, Tong & Han (2015) Precambrian Research 268:194-211",
+        DOI="10.1016/j.precamres.2015.07.007",
+        Source_database="User master table README note + primary paper",
+        Source_record="Master table README row 50; ScienceDirect abstract S0301926815002387",
+        Notes="Core-window addition 2026-12-04. Master table had deliberately excluded this pole because Evans et al. (2021) gave it no Nordic A grade; Q/R therefore left as '—', never back-filled. Grand mean of Jing et al. 2015 (12.7N/157.4E, dp/dm 4.5/5.8) and Evans et al. (2000). Distinct from the unpublished thesis variant 15N/157.3E. Sampling-site coordinates not transcribed (Yichang/Changyang area).",
+    ),
+    dict(
+        Code="G750-14", Block="India", Unit="Malani Igneous Suite 2 combined",
+        Component="ChRT",
+        SLAT="25.3", SLONG="72.6", PLAT="69.4", PLONG="75.7", A95="6.5",
+        dp="", dm="", Q="6", R="6", Grade="A",
+        Age_Ma="762", Age_min="752", Age_max="771",
+        Age_basis="Master-table age bracket; GPMDB 9728",
+        Reference="Meert et al. compilation (includes 2013 data)", DOI="",
+        Source_database="User master table",
+        Source_record="1300-541Ma sheet row 30; GPMDB 9728",
+        Notes="Upper boundary anchor added 2026-12-04: nominal age >750 Ma but Q/R>=4 and it constrains the Tonian end of the window. Do not merge with the 720 Ma poles.",
+    ),
+    dict(
+        Code="G750-15", Block="Siberia–west", Unit="Kitoi Cryogenian dykes",
+        Component="ChRT",
+        SLAT="52.3", SLONG="102.8", PLAT="1.1", PLONG="22.4", A95="7.4",
+        dp="", dm="", Q="6", R="6", Grade="A",
+        Age_Ma="758", Age_min="754", Age_max="762",
+        Age_basis="Master-table age bracket; GPMDB 9409",
+        Reference="Pisarevsky et al. 2013a,b", DOI="",
+        Source_database="User master table",
+        Source_record="1300-541Ma sheet row 31; GPMDB 9409",
+        Notes="Upper boundary anchor added 2026-12-04: nominal age >750 Ma; retained because it passes Q/R>=4 and brackets the Tonian–Cryogenian transition.",
+    ),
+    dict(
+        Code="G750-16", Block="Australia–W", Unit="Mundine Well Dykes 2 combined",
+        Component="ChRT",
+        SLAT="-25.5", SLONG="115.0", PLAT="45.3", PLONG="135.4", A95="4.1",
+        dp="", dm="", Q="6", R="5", Grade="B",
+        Age_Ma="755", Age_min="752", Age_max="758",
+        Age_basis="U-Pb baddeleyite/zircon constraints; GPMDB 8561",
+        Reference="Wingate and Giddings 2000", DOI="",
+        Source_database="User master table",
+        Source_record="1300-541Ma sheet row 32; GPMDB 8561",
+        Notes="Upper boundary anchor added 2026-12-04: 755 Ma just above nominal 750 Ma; frequently cited Rodinia constraint, so omission from the skeleton was a real gap.",
+    ),
+    dict(
+        Code="G750-17", Block="Laurentia", Unit="Chuar Group (Carbon Butte–Awatubi members)",
+        Component="ChRT red beds; N=23 sites; parametric fold test positive 60-101%; E/I inclination correction f=0.9",
+        SLAT="36.3", SLONG="248.1", PLAT="14.2", PLONG="163.8", A95="3.5",
+        dp="", dm="", Q="6", R="6", Grade="A",
+        Age_Ma="751", Age_min="744", Age_max="758",
+        Age_basis="Re-Os 751.0 +/- 7.6 Ma; combined with re-analysed Weil (2004) data",
+        Reference="Eyster, Weiss et al. (2020) GSA Bulletin 132(3-4):710-733",
+        DOI="10.1130/B35157.1",
+        Source_database="User master table",
+        Source_record="1300-541Ma sheet row 64",
+        Notes="Upper boundary anchor added 2026-12-04: 751 Ma at the nominal edge; high-precision Re-Os age and positive fold test make it a useful Tonian anchor.",
+    ),
+    dict(
+        Code="G750-18", Block="Australia-S", Unit="Bunyeroo Formation",
+        Component="ChRT",
+        SLAT="-31.6", SLONG="138.6", PLAT="18.1", PLONG="196.3", A95="8.8",
+        dp="", dm="", Q="6", R="6", Grade="A",
+        Age_Ma="590", Age_min="565", Age_max="615",
+        Age_basis="Schmidt & Williams (1996) age constraint; broad bracket; GPMDB 8114",
+        Reference="Schmidt and Williams (1996 age constraint); GPMDB 8114", DOI="",
+        Source_database="User master table",
+        Source_record="1300-541Ma sheet row 40; GPMDB 8114",
+        Notes="Lower boundary anchor added 2026-12-04: nominal age <600 Ma with a wide 565-615 Ma bracket; downweight in any weighted APWP fit.",
+    ),
+    dict(
+        Code="G750-19", Block="Avalonia (West)", Unit="Bonavista Bull Arm Fm (combined)",
+        Component="Volcano-sedimentary sequence; combined with Pisarevsky et al. 2012",
+        SLAT="48.3", SLONG="307.0", PLAT="-15.5", PLONG="278.2", A95="11.9",
+        dp="", dm="", Q="7", R="6", Grade="A",
+        Age_Ma="592", Age_min="589", Age_max="594",
+        Age_basis="Wen et al. 2020 combined pole (BA-b)",
+        Reference="Wen, Evans, Anderson & McCausland (2020) EPSL 552:116591",
+        DOI="10.1016/j.epsl.2020.116591",
+        Source_database="User master table",
+        Source_record="1300-541Ma sheet row 62",
+        Notes="Lower boundary anchor added 2026-12-04: 592 Ma just below nominal 600 Ma; A95 11.9 deg -- downweight in weighted fits.",
+    ),
 ]
 
 
@@ -181,6 +282,7 @@ def main() -> None:
         writer = csv.DictWriter(f, fieldnames=HEADER, extrasaction="raise")
         writer.writeheader()
         for p in POLES:
+            p["Window_role"] = ROLE_OVERRIDES.get(p["Code"], "core")
             assert set(p) == set(HEADER), (p["Code"], set(HEADER) - set(p))
             writer.writerow(p)
     print(f"wrote {len(POLES)} poles -> {out}")

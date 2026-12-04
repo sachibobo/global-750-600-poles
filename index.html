@@ -54,27 +54,29 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
   border-right:0;border-bottom:1px solid var(--line)} .hero h1{font-size:30px} }
 </style></head><body>
 <div class="site-shell"><aside class="sidebar">
-<a class="logo" href="index.html">GLOBAL 750–600 Ma<br>PALEOMAGNETIC POLES<span class="small">Working compilation</span></a>
+<a class="logo" href="index.html">GLOBAL 750–600 Ma<br>PALEOMAGNETIC POLES<span class="small">Core window + boundary anchors</span></a>
 <nav class="nav"><a href="index.html" class='active'>Home / overview</a><a href="pages/pole_compilation.html">Pole compilation</a><a href="pages/interactive_pole_map.html">Interactive pole map</a><a href="pages/paleolatitude.html">Paleolatitude through time</a><a href="pages/revisions_and_additions.html">Revisions and additions</a><a href="pole_assessments/index.html">Pole assessments</a><a href="pages/resources.html">Resources</a></nav>
 <p class="nav-note">Scientific inputs stay in <code>data/</code>. HTML is generated output; rebuild with <code>scripts/rebuild.py</code>.</p>
 </aside><main class="content"><header class="hero"><h1>Global 750–600 Ma Paleomagnetic Pole Compilation</h1><p>A database-linked working resource for Neoproterozoic (Tonian–Ediacaran) paleomagnetic poles. Built from an audited master table and two curated craton-scale compilations; every row preserves its source record and quality assessment.</p></header><div class="container">
 <section class="card"><h2>Overview</h2>
-<p>This compilation covers a 150 Myr window spanning the Sturtian and Marinoan glaciations and the "
-"rise of the Ediacaran biota — the interval most relevant to tests of true polar wander and "
-"supercontinent reconstruction. It is a <b>living, non-exhaustive</b> working database: the first "
-"release contains 12 audited poles from 6 blocks.</p>
+<p>This compilation covers a nominal 150 Myr window spanning the Sturtian and Marinoan glaciations "
+"and the rise of the Ediacaran biota — the interval most relevant to tests of true polar wander and "
+"supercontinent reconstruction. It is a <b>living, non-exhaustive</b> working database: the current "
+"release contains 19 audited poles from 10 blocks, including explicitly labelled "
+"boundary anchors at the Tonian and Ediacaran ends.</p>
 <div class="grid">
-  <div class="info"><div class="label">Poles</div><div class="value">12</div></div>
-  <div class="info"><div class="label">Blocks</div><div class="value">6</div></div>
-  <div class="info"><div class="label">Age window</div><div class="value">750–600 Ma</div></div>
-  <div class="info"><div class="label">Grade A / B</div><div class="value">5 / 7</div></div>
+  <div class="info"><div class="label">Poles</div><div class="value">19</div></div>
+  <div class="info"><div class="label">Blocks</div><div class="value">10</div></div>
+  <div class="info"><div class="label">Core window</div><div class="value">750–600 Ma</div></div>
+  <div class="info"><div class="label">With anchors</div><div class="value">762–590 Ma</div></div>
+  <div class="info"><div class="label">Grade A / B</div><div class="value">10 / 9</div></div>
 </div>
 <div class="button-row">
 <a class="button secondary" href="pages/pole_compilation.html">Open pole compilation</a>
 <a class="button secondary" href="pages/interactive_pole_map.html">Open interactive map</a>
 <a class="button secondary" href="pages/paleolatitude.html">Open paleolatitude figure</a>
 </div></section>
-<section class="card"><h2>Block coverage</h2><div class="grid"><div class="info"><div class="label">Baltica</div><div class="value">3 poles</div></div><div class="info"><div class="label">Laurentia</div><div class="value">2 poles</div></div><div class="info"><div class="label">South China</div><div class="value">2 poles</div></div><div class="info"><div class="label">Tarim</div><div class="value">2 poles</div></div><div class="info"><div class="label">Australia-S</div><div class="value">2 poles</div></div><div class="info"><div class="label">India-Oman (Mirbat)</div><div class="value">1 poles</div></div></div></section>
+<section class="card"><h2>Block coverage</h2><div class="grid"><div class="info"><div class="label">Laurentia</div><div class="value">3 poles</div></div><div class="info"><div class="label">South China</div><div class="value">3 poles</div></div><div class="info"><div class="label">Australia-S</div><div class="value">3 poles</div></div><div class="info"><div class="label">Baltica</div><div class="value">3 poles</div></div><div class="info"><div class="label">Tarim</div><div class="value">2 poles</div></div><div class="info"><div class="label">India-Oman (Mirbat)</div><div class="value">1 poles</div></div><div class="info"><div class="label">India</div><div class="value">1 poles</div></div><div class="info"><div class="label">Siberia–west</div><div class="value">1 poles</div></div><div class="info"><div class="label">Australia–W</div><div class="value">1 poles</div></div><div class="info"><div class="label">Avalonia (West)</div><div class="value">1 poles</div></div></div></section>
 <section class="card"><h2>Data provenance</h2>
 <p>Poles are transcribed from three audited one-hand sources:</p>
 <ul>
@@ -86,5 +88,5 @@ input { width:100%; box-sizing:border-box; padding:12px 14px; border:1px solid #
 </section>
 <section class="card"><h2>Quality rating</h2>
 <p><b>Grade A</b> poles satisfy the full set of reliability criteria in their source compilation. <b>Grade B</b> poles are retained as likely useful but lack one or more criteria. Q (Van der Voo 1990) and R (Meert et al. 2020) are recorded where available. A pole is not automatically comparable across compilations — check the assessment note before use.</p>
-<div class="note-box warn"><b>Window caveat.</b> Coverage is uneven. Baltica has no reliable pole between 848 Ma and 680 Ma. One pole (G750-03, Liantuo Fm lower member, 763 Ma) sits just outside the nominal 750 Ma upper bound and is retained because it anchors the Tonian–Cryogenian transition. Do not interpolate across gaps to force an APWP fit.</div>
+<div class="note-box warn"><b>Window caveat.</b> Coverage is uneven. Baltica has no reliable pole between 848 Ma and 680 Ma. Seven poles carry an explicit <code>Window_role</code> of <i>upper</i> or <i>lower anchor</i> and lie outside the nominal 750–600 Ma core (590–592 Ma and 751–762 Ma); they are tagged, not blended into the core. The 720 Ma LTM2 pole (G750-13) is inside the core but has no Nordic A grade and no Q/R subscores in the source. Do not interpolate across gaps to force an APWP fit.</div>
 </section></div></main></div></body></html>

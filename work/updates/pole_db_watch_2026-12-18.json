@@ -1,0 +1,195 @@
+{
+  "checked_at": "2026-12-18T10:21:47+08:00",
+  "databases": {
+    "baltica": {
+      "repo": "seg-lab-helsinki/Baltica_Precambrian_Poles",
+      "files": {
+        "data/Baltica_poles.csv": {
+          "sha": "4597aea2c5fba7e2b6016d083edda8c99b1c297c",
+          "bytes": 11820,
+          "changed": true
+        },
+        "data/Table1_Salminen_etal_2027.xlsx": {
+          "sha": "5898dde09a8707e18fa7150a68f2efef882f3a40",
+          "bytes": 150388,
+          "changed": true
+        },
+        "data/site_level_data_site_comments_added.xlsx": {
+          "sha": "353c92dc2923907782da680c42857d84a76e0157",
+          "bytes": 168529,
+          "changed": true
+        },
+        "data/pole_sheet_match.csv": {
+          "sha": "8bbb514ca3782af7c94a1f491412e55b6952d90d",
+          "bytes": 9228,
+          "changed": false
+        },
+        "pages/revisions_and_additions.html": {
+          "sha": "b1f22beb09a3a62929aee6b14cdd50f0f00ee2fb",
+          "bytes": 13001,
+          "changed": true
+        }
+      },
+      "commits": [
+        {
+          "date": "2026-12-17T13:51:21Z",
+          "sha": "7f0bc9000b",
+          "message": "Auto rebuild Baltica figures, maps, and pages"
+        },
+        {
+          "date": "2026-12-17T13:49:27Z",
+          "sha": "a8f8cdb2e6",
+          "message": "Fix formatting and indentation in build_pole_compilation_page.py"
+        },
+        {
+          "date": "2026-12-17T13:30:15Z",
+          "sha": "93328458d6",
+          "message": "Update build_pole_compilation_page.py"
+        },
+        {
+          "date": "2026-12-17T12:54:01Z",
+          "sha": "31f1d19a6e",
+          "message": "Auto rebuild Baltica figures, maps, and pages"
+        },
+        {
+          "date": "2026-12-17T12:52:37Z",
+          "sha": "b2ac07a00f",
+          "message": "Update rebuild_pole_assessment_pages.py"
+        },
+        {
+          "date": "2026-12-17T12:47:09Z",
+          "sha": "50b840c710",
+          "message": "Auto rebuild Baltica figures, maps, and pages"
+        },
+        {
+          "date": "2026-12-17T12:45:25Z",
+          "sha": "ea98d5b6fe",
+          "message": "Update rebuild_pole_assessment_pages.py"
+        },
+        {
+          "date": "2026-12-17T12:37:44Z",
+          "sha": "3afac7ebda",
+          "message": "Auto rebuild Baltica figures, maps, and pages"
+        }
+      ],
+      "pole_diff": {
+        "old_count": 59,
+        "new_count": 59,
+        "added_keys": [],
+        "added_count": 0,
+        "removed_keys": [],
+        "removed_count": 0,
+        "modified_keys": [
+          "B12",
+          "B22",
+          "B37",
+          "Ka7"
+        ],
+        "modified_count": 4
+      },
+      "new_commits_since_baseline": "b51d1b2f60 -> 7f0bc9000b",
+      "baseline_initialized": false,
+      "head_sha": "7f0bc9000b"
+    },
+    "laurentia": {
+      "repo": "swanson-hysell-group/2026_Laurentia_Precambrian_poles",
+      "files": {
+        "data/Laurentia_poles.csv": {
+          "sha": "e9626245e9e7a55b1d1632c3e85ee3d8a4e8c9cc",
+          "bytes": 64857,
+          "changed": false
+        },
+        "data/nordic_summaries/nordic_summaries_combined.csv": {
+          "sha": "4f598621566174e66ef819c55e8c25d46f87f17b",
+          "bytes": 87349,
+          "changed": true
+        },
+        "data/Evans_et_al_2021_compilation.csv": {
+          "sha": "f06b76fe3153c8d97ebe07bcbb88d7c932cf5bd4",
+          "bytes": 141413,
+          "changed": false
+        },
+        "compilation.md": {
+          "sha": "6645da3c58c65f2b341fcab231a944b9d44c0ac4",
+          "bytes": 28150,
+          "changed": true
+        },
+        "changes.md": {
+          "sha": "38c99f9842b2af1d7c746567d9bb0691f6ba34a8",
+          "error": "HTTP Error 404: Not Found"
+        },
+        "updates.md": {
+          "sha": "dfe432cdff93fdb02a62f1c6990ab754a7ae5a7d",
+          "error": "HTTP Error 404: Not Found"
+        },
+        "pole_checklist.md": {
+          "sha": "f91e8637b0a104b912f1a1b1dd7852c3802ffc97",
+          "error": "HTTP Error 404: Not Found"
+        }
+      },
+      "commits": [
+        {
+          "date": "2026-12-11T01:09:01Z",
+          "sha": "91254e7f15",
+          "message": "Older (pre-1780 Ma) poles updated from the global compilation table"
+        },
+        {
+          "date": "2026-12-11T01:05:44Z",
+          "sha": "7319a3ccf1",
+          "message": "R5 = 1 for the Torridon, Stoer and Belt-Purcell poles; North Qoroq R4 = 0"
+        },
+        {
+          "date": "2026-12-05T02:55:56Z",
+          "sha": "2665e83c2d",
+          "message": "Pole-age ladder figure: dividing rule centered between the top ladder label and the globes; larger fonts; \"formations\" added to the Pilcher, Garnet Range, Libby label"
+        },
+        {
+          "date": "2026-12-05T01:27:44Z",
+          "sha": "eb2bb0489d",
+          "message": "README Zenodo DOI badge; CITATION.cff points users to the associated manuscript"
+        },
+        {
+          "date": "2026-12-05T01:12:26Z",
+          "sha": "1e7e8ae1c4",
+          "message": "Pre-release cleanup: remove stale working notes and progress checklists; APWP figure in the README; landing page link fixed"
+        },
+        {
+          "date": "2026-12-05T01:09:00Z",
+          "sha": "c13a5c2568",
+          "message": "CITATION.cff: version 1.0 to match the release tag"
+        },
+        {
+          "date": "2026-12-05T01:08:29Z",
+          "sha": "dc1d0877f7",
+          "message": "Add CC BY 4.0 LICENSE and CITATION.cff for the first Zenodo release"
+        },
+        {
+          "date": "2026-12-05T01:05:30Z",
+          "sha": "20337d9074",
+          "message": "Garnet Range, Mistastin, Snowslip and Spokane notebooks: figures as PNG rather than SVG so they render on the site"
+        }
+      ],
+      "pole_diff": {
+        "old_count": 60,
+        "new_count": 60,
+        "added_keys": [],
+        "added_count": 0,
+        "removed_keys": [],
+        "removed_count": 0,
+        "modified_keys": [
+          "Laurentia-Greenland||North Qoroq Intrusion||6607||Characteristic remanent magnetization; North Qoroq intrusion site means (Gardar Province, South Greenland)",
+          "Laurentia-Scotland||Stoer Group||||sample-weighted mean of (Stewart+Irving 74, Smith+83, TS87 Achiltibuie, TS87 Stoer, Darabi+Piper 04, Borradaile+Geneviciene 08)",
+          "Laurentia-Scotland||Torridon Group||||sample-weighted mean of (Irving+Runcorn 57, Stewart+Irving 74, Smith+83, Torsvik+Sturt 87, Potts 90, Williams+Schmidt 97, Borradaile+Geneviciene 08)",
+          "Laurentia||McNamara||9031||",
+          "Laurentia||Pilcher, Garnet Range, Libby||9030||",
+          "Laurentia||Snowslip||9038||Primary",
+          "Laurentia||Spokane||9039||Primary"
+        ],
+        "modified_count": 7
+      },
+      "new_commits_since_baseline": "2665e83c2d -> 91254e7f15",
+      "baseline_initialized": false,
+      "head_sha": "91254e7f15"
+    }
+  }
+}
